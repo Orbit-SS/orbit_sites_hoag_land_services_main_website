@@ -109,6 +109,24 @@ const PITCH_SIGNALS: [string, RegExp][] = [
   // Asks for the next step, which an estimate request never does.
   ['asks_for_a_meeting',
    /\b(open to (chat|chatting|a (quick )?call)|hop on a call|book a (quick )?call|15[- ]?minute|can i send (it|this|that) over|quick (intro )?video|calendly\.com|let me know if you'?re interested|if you'?re interested or not|would love to hear what your goals)\b/i],
+
+  // Says outright that it is not an enquiry. Added 24 Nov 2026 after
+  // "Porchlight Sites" pitched Tyler a replacement website and scored zero on
+  // everything above. Its own second line was "quick note, this isn't a
+  // service request". Nobody asking about their land says that.
+  ['denies_being_an_enquiry',
+   /\b((this|it)\s+(is\s*n[o']?t|isn'?t|ain'?t)[^.!?]{0,24}\b(service|estimate|quote|sales)?\s*(request|inquiry|enquiry|pitch)|not a (service|sales) (request|pitch)|i'?m not (a|looking for a) customer)\b/i],
+
+  // The opt-out footer that bulk senders are obliged to carry. A customer
+  // asking for a quote has nothing to unsubscribe from.
+  ['bulk_mail_footer',
+   /\b(reply\s+stop|text\s+stop|never contact again|unsubscribe|opt[- ]?out of (future )?(emails?|messages?)|to stop (receiving|these))\b/i],
+
+  // Offering to build or show the recipient a website. This is the shape of
+  // the agency pitch that worries us most, because it is a direct competitor
+  // reaching our client through the site we built.
+  ['offers_a_website',
+   /\b(built?|build|put together|made|created|designed|mocked up|whipped up)\b[^.!?]{0,40}\b(new |phone[- ]first |mobile[- ]first |mock[- ]?up|demo|preview|redesign)[^.!?]{0,20}\b(site|website|landing page|home ?page)\b|\b(site|website) (preview|mock ?up|redesign|refresh) for\b/i],
 ]
 
 /** Returns the names of every pitch signal present in the message. */

@@ -44,6 +44,18 @@ If you're open to chatting, I'd love to hear what your goals are and see if this
 Best regards,
 Ian`,
    ''],
+  // Reached Tyler on 23 Nov 2026 and scored zero on every signal written for
+  // Ian Crawford. A competitor offering to replace the site we built. It gives
+  // itself away twice in its own words: it says it is not a service request,
+  // and it carries a bulk-sender opt-out footer.
+  ['Porchlight Sites (23 Nov, posteo.com)',
+   `Hi Hoag Land Services team, quick note, this isn't a service request.
+Found you while looking up local businesses in Daytona Beach.
+I put together a phone-first preview of a new site for Hoag Land Services, here:
+https://demo.getporchlightsites.com/t-tree/?n=Hoag%20Land%20Services&c=Daytona%20Beach
+Would it be crazy to put this live for you?
+Porchlight Sites - Reach Consulting, LLC, 1309 Coffeen Avenue STE 7899, Sheridan, WY 82801-5777, USA. Reply STOP, never contact again.`,
+   ''],
 ]
 
 const REAL = [
@@ -59,7 +71,8 @@ const REAL = [
   ['edge of the Florida range', 'Palm trimming please.', '34997'],
   ['real customer who mentions their own company', 'We are a property management company and need ongoing tree work across four of our properties. What does your availability look like?', '32763'],
   ['real customer praising the crew', 'Your crew did my neighbour’s lot last month and the work looks great. Can I get on your schedule for about an acre?', '32130'],
-  ['real customer asking about price', 'What would you charge per month to keep the back five acres bush hogged?', '32720'],
+  ['real customer asking about price', 'What would you charge per month to keep the back five acres bush hogged?', '32720'],  ['real customer who says what they do not want', 'I do not want the stumps ground, just the trees down and hauled off. Can you quote that?', '32724'],
+  ['real customer who built something themselves', 'I built a new shed at the back and need the approach graded so a truck can reach it.', '32763'],
 ]
 
 let bad = 0
