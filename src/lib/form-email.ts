@@ -118,6 +118,27 @@ export function getCcRecipients(primary: string[]): string[] {
     })
 }
 
+/**
+ * Where a held sales pitch goes: the Service Storm addresses already on this
+ * form's recipient list (To, tracking Bcc, agency copy), and nobody else. The
+ * client's own address is dropped. With none present, support@servicestorm.io.
+ * Under FORM_NOTIFY_OVERRIDE a test still goes to the one override address.
+ */
+export function getHeldRecipients(): string[] {
+  if (process.env.FORM_NOTIFY_OVERRIDE?.trim()) return getNotifyRecipients()
+  const to = getNotifyRecipients()
+  const all = [...to, ...getBccRecipients(to)]
+  const ours = all.filter((a) => /@(servicestorm.io|smithnetworksolutions.com)$/i.test(a.trim()))
+  const unique = [...new Set(ours.map((a) => a.toLowerCase()))]
+  return unique.length ? unique : ['support@servicestorm.io']
+}
+
+export const HELD_SUBJECT_PREFIX = '[Blocked: solicitation] '
+
+export function heldNotice(reason: string): string {
+  return `Held from the client: flagged as a sales pitch (${reason}). Forward it to the client if this is a real customer.`
+}
+
 export function fromAddress(): string {
   return process.env.FORM_FROM_EMAIL?.trim() || SANDBOX_FROM
 }
@@ -136,17 +157,21 @@ export async function sendFormEmail(opts: {
   /** Recipient override. Used by the blocked-submission notice, which goes to
    *  the tracking alias only — never to the client. */
   to?: string[]
+  /** Set when the submission is a sales pitch. Sends to Service Storm only,
+   *  with the same sender and template, and the subject prefixed so Orbit
+   *  files it as spam. */
+  heldReason?: string
 }): Promise<FormEmailResult> {
   const apiKey = process.env.RESEND_API_KEY
   if (!apiKey) return { ok: false, status: 0, error: 'RESEND_API_KEY not set' }
 
-  const to = opts.to ?? getNotifyRecipients()
-  const bcc = opts.to ? [] : getBccRecipients(to)
+  const to = opts.heldReason ? getHeldRecipients() : (opts.to ?? getNotifyRecipients())
+  const bcc = opts.heldReason || opts.to ? [] : getBccRecipients(to)
 
   const body: Record<string, unknown> = {
     from: fromAddress(),
     to,
-    subject: opts.subject,
+    subject: opts.heldReason ? HELD_SUBJECT_PREFIX + opts.subject : opts.subject,
     html: opts.html,
     text: opts.text,
   }

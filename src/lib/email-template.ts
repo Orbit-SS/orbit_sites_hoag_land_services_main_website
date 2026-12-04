@@ -69,6 +69,8 @@ export function renderBrandedEmail(opts: {
   body?: { label: string; text: string }
   actions?: { label: string; href: string }[]
   footerNote: string
+  /** Optional banner near the top, e.g. the held-pitch line. */
+  notice?: string
 }): string {
   const rows = opts.fields
     .filter((f) => String(f.value ?? '').trim())
@@ -161,6 +163,8 @@ export function renderBrandedEmail(opts: {
       <div style="font-family:${BODY};font-size:11px;letter-spacing:.11em;text-transform:uppercase;color:${TAN};padding-bottom:6px">${esc(opts.eyebrow)}</div>
       <div class="em-title" style="font-family:${DISPLAY};font-size:27px;font-weight:700;letter-spacing:.045em;text-transform:uppercase;color:#ffffff;line-height:1.15">${esc(opts.title)}</div>
     </td></tr>
+
+    ${opts.notice ? `<tr><td class="em-pad" bgcolor="#fdf6e3" style="background:#fdf6e3;padding:14px 32px;border-bottom:1px solid #eadfba"><p style="margin:0;font-family:${BODY};font-size:13px;line-height:1.5;color:#6b5a1e;font-weight:600">${esc(opts.notice)}</p></td></tr>` : ''}
 
     <!-- Detail card -->
     <tr><td class="em-pad" bgcolor="#ffffff" style="background:#ffffff;padding:8px 32px 0">

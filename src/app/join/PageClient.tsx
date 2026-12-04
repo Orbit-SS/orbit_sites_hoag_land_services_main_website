@@ -66,7 +66,8 @@ export default function JoinPage() {
       })
 
       if (!res.ok) throw new Error('Failed to send')
-      sendGAEvent('event', 'application_submit', {
+      const result = await res.json().catch(() => ({}))
+      sendGAEvent('event', result?.held ? 'application_flagged' : 'application_submit', {
         form_type: FORM_TYPE,
         form_page: FORM_PAGE,
         source_page: FORM_PAGE,

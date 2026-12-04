@@ -132,7 +132,8 @@ export default function EstimateForm({
         setFormState('error')
         return
       }
-      sendGAEvent('event', 'generate_lead', eventContext)
+      const result = await res.json().catch(() => ({}))
+      sendGAEvent('event', result?.held ? 'lead_flagged' : 'generate_lead', eventContext)
       setFormState('sent')
     } catch (err) {
       console.error('[EstimateForm error]', err)

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { sendFormEmail, isResendConfigured } from '@/lib/form-email'
+import { sendFormEmail, isResendConfigured, heldNotice } from '@/lib/form-email'
 import { renderBrandedEmail, type Field } from '@/lib/email-template'
-import { spamReason } from '@/lib/antispam'
+import { spamReason, isPitchReason } from '@/lib/antispam'
 import { notifyBlockedSubmission } from '@/lib/spam-notice'
 
 export async function POST(request: NextRequest) {
@@ -12,7 +12,11 @@ export async function POST(request: NextRequest) {
     // never reaches Tyler or burns a Resend send. A 200 keeps a bot from
     // learning which layer caught it.
     const spam = spamReason(payload)
-    if (spam) {
+    // A sales pitch is HELD, not dropped: it runs through the normal email
+    // below but goes to Service Storm only (see sendFormEmail heldReason).
+    // Bot traps and the other junk rules keep the blocked-notice behaviour.
+    const held = isPitchReason(spam) ? spam : null
+    if (spam && !held) {
       console.log('[JOIN:spam-blocked]', spam)
       // Copy to the tracking alias so a false positive is visible. Awaited so
       // the serverless instance is not frozen mid-send, but never allowed to
@@ -23,11 +27,13 @@ export async function POST(request: NextRequest) {
 
     const { name, email, phone, position, experience } = payload
 
-    if (!name || !email || !position || !experience) {
+    if (!held && (!name || !email || !position || !experience)) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
     }
 
     if (!isResendConfigured()) {
+      // A held pitch must look delivered to the sender either way.
+      if (held) return NextResponse.json({ success: true, held: true })
       console.error('[JOIN] RESEND_API_KEY missing — submission not delivered')
       return NextResponse.json({ error: 'Email is not configured' }, { status: 503 })
     }
@@ -56,11 +62,13 @@ export async function POST(request: NextRequest) {
       fields,
       body: { label: 'Experience', text: experience },
       actions,
+      notice: held ? heldNotice(held) : undefined,
       footerNote:
         'Submitted through the job application form on hlsdeland.com. Replying to this email goes straight to the applicant.',
     })
 
     const textContent = [
+      ...(held ? [heldNotice(held), ''] : []),
       'NEW JOB APPLICATION — hlsdeland.com/join',
       '',
       `Name: ${name}`,
@@ -82,8 +90,17 @@ export async function POST(request: NextRequest) {
       subject: `Job Application: ${name} — ${position}`,
       html: htmlContent,
       text: textContent,
+      heldReason: held ?? undefined,
       replyTo: email,
     })
+
+    if (held) {
+      if (!sent.ok) console.error('[JOIN] held pitch send failed:', sent.status, sent.error)
+      console.log('[JOIN:held-pitch]', held)
+      // Visitor sees the normal success. `held` lets the page report the
+      // submission as flagged instead of as a conversion.
+      return NextResponse.json({ success: true, held: true })
+    }
 
     if (!sent.ok) {
       console.error('[JOIN] Resend error:', sent.status, sent.error)

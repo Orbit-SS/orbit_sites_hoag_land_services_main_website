@@ -5,7 +5,8 @@
 //     npx tsx scripts/check-antispam.mjs
 //
 // Each row is [who, message, propertyLocation].
-import { spamReason, pitchSignals, PITCH_THRESHOLD, HONEYPOT_NAME, LEGACY_HONEYPOT_NAME } from '../src/lib/antispam.ts'
+import { spamReason, pitchSignals, isPitchReason, PITCH_THRESHOLD, HONEYPOT_NAME, LEGACY_HONEYPOT_NAME } from '../src/lib/antispam.ts'
+import { getHeldRecipients } from '../src/lib/form-email.ts'
 
 const SPAM = [
   ['Joseph Matthews (29 Oct)',
@@ -56,6 +57,13 @@ https://demo.getporchlightsites.com/t-tree/?n=Hoag%20Land%20Services&c=Daytona%2
 Would it be crazy to put this live for you?
 Porchlight Sites - Reach Consulting, LLC, 1309 Coffeen Avenue STE 7899, Sheridan, WY 82801-5777, USA. Reply STOP, never contact again.`,
    ''],
+  // Hold-pitches spec, 4 Dec 2026: both rules must match (offer AND visibility).
+  ['Spot #20 pitch (spec)',
+   'I ran a live search for Civil engineering company in Bellingham and had to scroll down to spot #20 to find you. My team does hands-on local and website SEO so you rank in the top 3 results.',
+   '32130'],
+  ['Free audit pitch (spec)',
+   "I checked your website's Google visibility and noticed it's missing out on key local search terms. This drives potential local customers directly to your competitors. I specialize in local SEO and would love to send you a free, no-obligation audit.",
+   '32130'],
 ]
 
 const REAL = [
@@ -72,6 +80,10 @@ const REAL = [
   ['real customer who mentions their own company', 'We are a property management company and need ongoing tree work across four of our properties. What does your availability look like?', '32763'],
   ['real customer praising the crew', 'Your crew did my neighbour’s lot last month and the work looks great. Can I get on your schedule for about an acre?', '32130'],
   ['real customer asking about price', 'What would you charge per month to keep the back five acres bush hogged?', '32720'],  ['real customer who says what they do not want', 'I do not want the stumps ground, just the trees down and hauled off. Can you quote that?', '32724'],
+  ['spec: Google Maps customer', 'Found you on Google Maps. Need a stormwater plan for a 3 acre parcel.', '32130'],
+  ['spec: customer whose company does SEO', 'Our company does SEO for local shops and we need new LED signs.', '32130'],
+  ['spec: customer who specializes in venues', 'We specialize in event venues and need 4 guards for Saturday.', '32130'],
+  ['spec: drainage customer', 'our system floods every winter and does not drain within 24 hours', '32130'],
   ['real customer who built something themselves', 'I built a new shed at the back and need the approach graded so a truck can reach it.', '32763'],
 ]
 
@@ -115,6 +127,39 @@ for (const [who, message] of [...SPAM, ...REAL]) {
   const hits = pitchSignals(message)
   console.log(`  ${hits.length >= PITCH_THRESHOLD ? 'BLOCK' : '     '} ${hits.length}  ${who}`)
   if (hits.length) console.log(`          ${hits.join(', ')}`)
+}
+
+// Held pitches: every text field is read, the solicitor domain list is shared,
+// and a held pitch goes to Service Storm only.
+console.log('--- HELD PITCH ROUTING')
+const HELD = [
+  ['pitch typed into a non-message field', { name: 'Sam', service: 'We specialize in local SEO and can get you page one of Google', message: '' }, 'offer_visibility'],
+  ['invincibldev.com sender, innocuous text', { email: 'x@mail.invincibldev.com', message: 'Hello there' }, 'solicitor_domain'],
+  ['automaxrevenue.com sender', { email: 'ian@automaxrevenue.com', message: 'Hi' }, 'solicitor_domain'],
+]
+for (const [who, payload, want] of HELD) {
+  const r = spamReason(payload)
+  const ok = r === want && isPitchReason(r)
+  if (!ok) bad++
+  console.log(`  ${ok ? 'ok  ' : '*** WRONG ***  '}${String(r).padEnd(18)} ${who}`)
+}
+// Traps are not pitches: their behaviour must not change.
+for (const [who, payload] of [['honeypot', { [HONEYPOT_NAME]: 'x' }], ['too fast', { _elapsedMs: 900 }], ['date only', { message: '2026-11-13' }], ['out of area zip', { propertyLocation: '91360' }]]) {
+  const r = spamReason(payload)
+  const ok = Boolean(r) && !isPitchReason(r)
+  if (!ok) bad++
+  console.log(`  ${ok ? 'ok  ' : '*** WRONG ***  '}${String(r).padEnd(18)} ${who} (not held)`)
+}
+const keep = (v) => { const o = { ...process.env }; Object.assign(process.env, v); const r = getHeldRecipients(); process.env = o; return r.join(',') }
+delete process.env.FORM_NOTIFY_OVERRIDE
+for (const [who, env, want] of [
+  ['client + Service Storm bcc', { FORM_NOTIFY_EMAIL: 'tyler@hlsdeland.com', LEAD_TRACKING_EMAIL: 'track@servicestorm.io', CONTACT_CC_EMAIL: 'spencer@servicestorm.io' }, 'track@servicestorm.io,spencer@servicestorm.io'],
+  ['no Service Storm address at all', { FORM_NOTIFY_EMAIL: 'tyler@hlsdeland.com', LEAD_TRACKING_EMAIL: '', CONTACT_CC_EMAIL: '' }, 'support@servicestorm.io'],
+]) {
+  const got = keep(env)
+  const ok = got === want && !got.includes('hlsdeland.com')
+  if (!ok) bad++
+  console.log(`  ${ok ? 'ok  ' : '*** WRONG ***  '}${got}  ${who}`)
 }
 
 console.log(bad === 0 ? '\nall correct' : `\n${bad} WRONG`)
