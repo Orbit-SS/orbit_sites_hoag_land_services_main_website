@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { sendFormEmail, isResendConfigured } from '@/lib/form-email'
+import { sendFormEmail, isResendConfigured, heldNotice } from '@/lib/form-email'
 import { renderBrandedEmail, type Field } from '@/lib/email-template'
-import { spamReason } from '@/lib/antispam'
+import { spamReason, isPitchReason } from '@/lib/antispam'
 import { notifyBlockedSubmission } from '@/lib/spam-notice'
 
 export async function POST(request: NextRequest) {
@@ -12,7 +12,11 @@ export async function POST(request: NextRequest) {
     // never reaches Tyler or burns a Resend send. A 200 keeps a bot from
     // learning which layer caught it.
     const spam = spamReason(payload)
-    if (spam) {
+    // A sales pitch is HELD, not dropped: it runs through the normal email
+    // below but goes to Service Storm only (see sendFormEmail heldReason).
+    // Bot traps and the other junk rules keep the blocked-notice behaviour.
+    const held = isPitchReason(spam) ? spam : null
+    if (spam && !held) {
       console.log('[CONTACT:spam-blocked]', spam)
       // Copy to the tracking alias so a false positive is visible. Awaited so
       // the serverless instance is not frozen mid-send, but never allowed to
@@ -34,16 +38,18 @@ export async function POST(request: NextRequest) {
 
     // Phone is the required contact channel now; email and message are
     // optional. Mirrors the form (see contact/PageClient.tsx for the why).
-    if (!name || !phone || !service) {
+    if (!held && (!name || !phone || !service)) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
     }
     // An email, when given, still has to be shaped like one: it becomes the
     // Reply-To header, and a malformed value would be injected into outbound mail.
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email))) {
+    if (!held && email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email))) {
       return NextResponse.json({ error: 'Please enter a valid email address' }, { status: 400 })
     }
 
     if (!isResendConfigured()) {
+      // A held pitch must look delivered to the sender either way.
+      if (held) return NextResponse.json({ success: true, held: true })
       console.error('[CONTACT] RESEND_API_KEY missing — submission not delivered')
       return NextResponse.json({ error: 'Email is not configured' }, { status: 503 })
     }
@@ -85,12 +91,14 @@ export async function POST(request: NextRequest) {
       fields,
       body: message ? { label: 'Message', text: message } : undefined,
       actions,
+      notice: held ? heldNotice(held) : undefined,
       footerNote: email
         ? 'Submitted through the estimate request form on hlsdeland.com. Replying to this email goes straight to the customer.'
         : 'Submitted through the estimate request form on hlsdeland.com. No email was given — call the number above.',
     })
 
     const textContent = [
+      ...(held ? [heldNotice(held), ''] : []),
       'NEW ESTIMATE REQUEST — hlsdeland.com',
       '',
       `Name: ${name}`,
@@ -115,8 +123,17 @@ export async function POST(request: NextRequest) {
       subject: `New Estimate Request: ${subjectContext}`,
       html: htmlContent,
       text: textContent,
+      heldReason: held ?? undefined,
       replyTo: email || undefined,
     })
+
+    if (held) {
+      if (!sent.ok) console.error('[CONTACT] held pitch send failed:', sent.status, sent.error)
+      console.log('[CONTACT:held-pitch]', held)
+      // Visitor sees the normal success. `held` lets the page report the
+      // submission as flagged instead of as a conversion.
+      return NextResponse.json({ success: true, held: true })
+    }
 
     if (!sent.ok) {
       console.error('[CONTACT] Resend error:', sent.status, sent.error)

@@ -75,7 +75,8 @@ export default function ContactPage() {
       })
 
       if (!res.ok) throw new Error('Failed to send')
-      sendGAEvent('event', 'generate_lead', {
+      const result = await res.json().catch(() => ({}))
+      sendGAEvent('event', result?.held ? 'lead_flagged' : 'generate_lead', {
         form_type: FORM_TYPE,
         form_page: FORM_PAGE,
         source_page: FORM_PAGE,

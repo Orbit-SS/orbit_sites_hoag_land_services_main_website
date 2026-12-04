@@ -64,6 +64,7 @@ export const SOLICITOR_DOMAINS = [
   'anderson-columbia.org',
   'cienormend.com',
   'enapter-srl.com',
+  'invincibldev.com',
 ]
 
 /** Each entry is a different thing a sales pitch has to DO, not a phrase it
@@ -128,6 +129,32 @@ const PITCH_SIGNALS: [string, RegExp][] = [
   ['offers_a_website',
    /\b(built?|build|put together|made|created|designed|mocked up|whipped up)\b[^.!?]{0,40}\b(new |phone[- ]first |mobile[- ]first |mock[- ]?up|demo|preview|redesign)[^.!?]{0,20}\b(site|website|landing page|home ?page)\b|\b(site|website) (preview|mock ?up|redesign|refresh) for\b/i],
 ]
+
+/** Orbit's own offer and visibility rules, copied verbatim so a pitch is judged
+ *  the same way here as when Orbit files the held copy. A submission is a pitch
+ *  only when BOTH match: an offer of marketing services AND talk of the
+ *  recipient's search visibility. Either alone is a normal customer. */
+export const PITCH_OFFER = /\b(seo|search engine optimi[sz]ation|local (seo|search)|digital marketing|marketing agency|web(site)? (design|development) (agency|services)|free,? (no[- ]obligation )?(seo |website |site )?(audit|analysis|report)|(i|we) specialize in|(my|our) (team|agency|company|firm) (does|do|offers?|specializes? in|helps?))\b/i
+export const PITCH_RANKING = /\b(rank(s|ed|ing|ings)?|top (3|three|5|five|10|ten)\b|map pack|google (maps|business profile|visibility|search|listing)|first page|page (one|1) of google|spot #?\d+|buried|search (terms|results|visibility|engines?)|organic (traffic|search|leads)|online visibility|your competitors|(more|reclaim\w*|lost|that) (website )?traffic)\b/i
+
+/** Every text field of a submission joined together, trap fields and timing
+ *  excluded, so a pitch typed into any box is seen. */
+export function submissionText(data: Record<string, unknown>): string {
+  return Object.entries(data)
+    .filter(([k]) => k !== HONEYPOT_NAME && k !== LEGACY_HONEYPOT_NAME && !k.startsWith('_'))
+    .map(([, v]) => (typeof v === 'string' ? v : ''))
+    .filter(Boolean)
+    .join('\n')
+}
+
+/** Reasons that mean "a salesperson, not a bot". These are HELD: mailed to
+ *  Service Storm only, never to the client. Every other reason keeps the old
+ *  behaviour (a blocked-submission notice to the tracking alias). */
+const PITCH_REASONS = new Set(['solicitor_domain', 'solicitation_pitch', 'solicitation', 'offer_visibility'])
+
+export function isPitchReason(reason: string | null | undefined): boolean {
+  return Boolean(reason && PITCH_REASONS.has(reason))
+}
 
 /** Returns the names of every pitch signal present in the message. */
 export function pitchSignals(message: string): string[] {
@@ -207,6 +234,11 @@ export function spamReason(data: Record<string, unknown>): string | null {
     }
   }
 
+  const everything = submissionText(data)
+  if (PITCH_OFFER.test(everything) && PITCH_RANKING.test(everything)) {
+    return 'offer_visibility'
+  }
+
   if (message && pitchSignals(message).length >= PITCH_THRESHOLD) {
     return 'solicitation_pitch'
   }
@@ -216,7 +248,10 @@ export function spamReason(data: Record<string, unknown>): string | null {
   // about their land has no reason to write. Kept as a second net; the zip
   // rule above is the one that survives rewording.
   const pitch = [
-    /\b(seo|search engine optimi[sz]ation)\b/i,
+    // Bare "SEO" used to be here and was replaced on 4 Dec 2026: a customer
+    // writing "our company does SEO for local shops and we need new LED signs"
+    // was held. SEO talk now needs a visibility claim as well (PITCH_OFFER and
+    // PITCH_RANKING above), which a customer has no reason to add.
     /your (business|site|website|company) (should|could|will|can) (show up|rank|appear)/i,
     /(first page|top of|page one|rank(ing)? higher) (of|on|in) google/i,
     /\b(we can make that happen|want to see how easy|boost your (traffic|ranking))\b/i,
