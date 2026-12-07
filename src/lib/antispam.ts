@@ -169,7 +169,8 @@ export const REASON_WEB_DESIGN = 'offers web design and reads as cold outreach'
 function classifyOnePhone(raw: string): 'us' | 'foreign' | 'unknown' {
   // "(386) 555-0100 ext 12" must not read as a 13-digit foreign number.
   const noExt = raw.replace(/\s*(?:ext\.?|extension|x|#)\s*[:.-]?\s*\d+\s*$/i, '')
-  const trimmed = noExt.trim()
+  // Drop a leading label ("Tel: +41 ...", "cell - 386...") so the + is seen.
+  const trimmed = noExt.replace(/^[^\d+(]+/, '').trim()
   const plus = trimmed.startsWith('+')
   const digits = trimmed.replace(/\D/g, '')
   if (!digits) return 'unknown'

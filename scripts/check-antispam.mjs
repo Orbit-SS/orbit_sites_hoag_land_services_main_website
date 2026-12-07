@@ -212,6 +212,8 @@ check('GENUINE LOCAL CUSTOMERS  (want: null)', [
   ['Mexico, MO / Poland, OH / New England / New Mexico', { name: 'X', phone: '', service: 'Other', propertyLocation: 'Mexico, MO; Poland OH; New England; New Mexico', message: 'testing collisions' }, null],
   ['message says they moved from England (message not read for country)', { name: 'Ian Holt', phone: '386-555-0177', service: 'Land Clearing', propertyLocation: 'Pierson', message: 'We just moved over from England and bought 2 acres. Need it cleared.' }, null],
   ['customer who praises the new website', { name: 'Al', phone: '386-555-0123', service: 'Tree Removal', propertyLocation: '32720', message: 'Came across your truck in DeLand, love the new website! Need a quote for 3 oaks.' }, null],
+  ['customer: our new website + no obligation', { name: 'Bea', phone: '386-555-0131', service: 'Land Clearing', propertyLocation: '32720', message: 'We came across your company while building our new website for the farm. Quote with no obligation please.' }, null],
+  ['customer: my new website + WhatsApp', { name: 'Cy', phone: '386-555-0132', service: 'Tree Removal', propertyLocation: '32130', message: 'My new website lists the lot. WhatsApp me a price for two oaks.' }, null],
   ['customer: came across your new website', { name: 'Al', phone: '386-555-0100', service: 'Land Clearing', propertyLocation: '32720', message: 'I came across your new website and need 2 acres cleared.' }, null],
   ['customer who is a web designer (no cold marker)', { name: 'Kim', phone: '386-555-0124', service: 'Land Clearing', propertyLocation: '32720', message: "I'm a web designer working from home and need my back acre cleared." }, null],
   ['customer who prefers WhatsApp (no web offer)', { name: 'Luis', phone: '386-555-0125', service: 'Tree Removal', propertyLocation: '32130', message: 'Can you message me on WhatsApp with a price for two palms?' }, null],
@@ -252,6 +254,10 @@ check('PHONE UNITS  (isNonUsPhone)', [
   ['real Slovenian number (11 digits)', '+386 1 234 5678', true],
   ['Mexican mobile', '+52 55 1234 5678', true],
   ['12 bare digits with spaces (UK)', '44 7911 123456', true],
+  // From the coordinator's cross-repo review.
+  ['labelled foreign number', 'Tel: +41 76 451 37 41', true],
+  ['labelled US number', 'Phone: (386) 555-0100', false],
+  ['labelled +1 number', 'Mobile +1 386 555 0100', false],
 ], isNonUsPhone)
 
 check('ADDRESS UNITS  (isNonUsAddress)', [
@@ -291,6 +297,9 @@ check('ADDRESS UNITS  (isNonUsAddress)', [
   ['Mexico City', { propertyLocation: 'Mexico City' }, true],
   ['lowercase US state still counts', { propertyLocation: 'poland, oh' }, false],
   ['Delaware with ZIP still counts', { address: 'Delmar, DE 19940' }, false],
+  ['Strasser Ln (German word only as a suffix)', { propertyLocation: '12 Strasser Ln, DeLand' }, false],
+  ['Gassett Rd', { propertyLocation: 'Gassett Rd, Pierson' }, false],
+  ['country only in company field', { company: 'England Land Co', propertyLocation: '32720' }, false],
 ], isNonUsAddress)
 
 check('SOLICITOR LINK UNITS  (hasSolicitorLink)', [
