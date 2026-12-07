@@ -65,6 +65,17 @@ export const SOLICITOR_DOMAINS = [
   'cienormend.com',
   'enapter-srl.com',
   'invincibldev.com',
+  // Adriana Cukaj, cold web-design pitch to wewashkc.com on 6 Dec 2026
+  // (Orbit #102101). Austrian address, Swiss phone.
+  'adrianastudio.eu',
+]
+
+/** Hosts that only ever appear in a pitch: the "here is a draft of your new
+ *  site" links these senders paste into the message. Matched on any URL in any
+ *  text field, so a sender who changes their email address but keeps the
+ *  same mock-up service is still held. Shared across every client site. */
+export const SOLICITOR_LINK_DOMAINS = [
+  'your-site-draft.com',
 ]
 
 /** Each entry is a different thing a sales pitch has to DO, not a phrase it
@@ -137,6 +148,177 @@ const PITCH_SIGNALS: [string, RegExp][] = [
 export const PITCH_OFFER = /\b(seo|search engine optimi[sz]ation|local (seo|search)|digital marketing|marketing agency|web(site)? (design|development) (agency|services)|free,? (no[- ]obligation )?(seo |website |site )?(audit|analysis|report)|(i|we) specialize in|(my|our) (team|agency|company|firm) (does|do|offers?|specializes? in|helps?))\b/i
 export const PITCH_RANKING = /\b(rank(s|ed|ing|ings)?|top (3|three|5|five|10|ten)\b|map pack|google (maps|business profile|visibility|search|listing)|first page|page (one|1) of google|spot #?\d+|buried|search (terms|results|visibility|engines?)|organic (traffic|search|leads)|online visibility|your competitors|(more|reclaim\w*|lost|that) (website )?traffic)\b/i
 
+// ---------------------------------------------------------------------------
+// Rules added 6 Dec 2026 (Orbit #102101). A cold web-design pitch reached
+// Larry through wewashkc.com: it offered a new website and online booking,
+// never mentioned rankings, and came from an Austrian address with a Swiss
+// phone. Nothing above could see it. Every rule here HOLDS (Service Storm
+// only), it never drops, so a false positive is a forward, not a lost job.
+// ---------------------------------------------------------------------------
+
+/** The held-email reason strings for the 6 Dec rules. */
+export const REASON_NON_US_PHONE = 'non-US phone'
+export const REASON_NON_US_ADDRESS = 'non-US address'
+export const REASON_SOLICITOR_LINK = 'known solicitor link'
+export const REASON_WEB_DESIGN = 'offers web design and reads as cold outreach'
+
+/** Classifies ONE phone number. 'us' covers all of NANP (+1), which includes
+ *  Canada and the Caribbean on purpose: snowbirds own land here. 'foreign' is
+ *  only returned when the number says so outright; anything too short, too
+ *  odd or empty is 'unknown' and is never held for. */
+function classifyOnePhone(raw: string): 'us' | 'foreign' | 'unknown' {
+  // "(386) 555-0100 ext 12" must not read as a 13-digit foreign number.
+  const noExt = raw.replace(/\s*(?:ext\.?|extension|x|#)\s*[:.-]?\s*\d+\s*$/i, '')
+  const trimmed = noExt.trim()
+  const plus = trimmed.startsWith('+')
+  const digits = trimmed.replace(/\D/g, '')
+  if (!digits) return 'unknown'
+  if (plus) {
+    if (digits.startsWith('1')) return digits.length >= 11 ? 'us' : 'unknown'
+    // "+386 555 0100" is a DeLand number with a stray plus, not Slovenia.
+    // Ten digits shaped like NANP (area code and exchange both start 2-9)
+    // cannot be told apart, so it is never held.
+    if (NANP_TEN.test(digits)) return 'unknown'
+    return digits.length >= 7 ? 'foreign' : 'unknown'
+  }
+  // Exactly ten digits is a US number however it starts. This comes before
+  // the dial-out check so "000-000-0000", the placeholder our own test
+  // submissions use, is not read as a 00 prefix.
+  if (digits.length === 10) return 'us'
+  // International dial-out prefix: 00 (Europe and most of the world) or 011
+  // (from inside NANP). "001 386 ..." / "011 1 ..." is a US number written by
+  // someone abroad, so the country code after the prefix decides.
+  const intl = digits.match(/^(?:011|00)(\d+)$/)
+  if (intl) {
+    const rest = intl[1]
+    if (rest.startsWith('1')) return rest.length === 11 ? 'us' : 'unknown'
+    return rest.length >= 7 ? 'foreign' : 'unknown'
+  }
+  if (digits.length === 11 && digits.startsWith('1')) return 'us'
+  if (digits.length > 11) {
+    // Two US numbers, or a number and an extension, that the splitter could
+    // not separate ("386-555-0100 386-555-0101", "(386) 555-0100 - 204").
+    // A US-shaped number standing on its own inside the field means a local.
+    if (NANP_IN_TEXT.test(trimmed)) return 'us'
+    return 'foreign'
+  }
+  return 'unknown'
+}
+
+const NANP_TEN = /^[2-9]\d{2}[2-9]\d{6}$/
+const NANP_IN_TEXT = /(?<![\d+])(?:1[\s.-]?)?\(?[2-9]\d{2}\)?[\s.-]?[2-9]\d{2}[\s.-]?\d{4}(?!\d)/
+
+/** True only when the phone field is clearly outside the US/NANP.
+ *
+ *  A customer sometimes types two numbers ("386-555-0100 or 386-555-0101").
+ *  Joined, that is twenty digits and would look foreign, so the field is split
+ *  first. It is foreign only when at least one number is clearly foreign and
+ *  none is US: someone who gives a Florida number as well is a local. */
+export function isNonUsPhone(phone: unknown): boolean {
+  if (typeof phone !== 'string' || !phone.trim()) return false
+  const parts = phone
+    .split(/[,;/|&\n]|\b(?:or|and|cell|mobile|home|work|office|wife|husband)\b/i)
+    .map((p) => p.trim())
+    .filter((p) => /\d/.test(p))
+  if (!parts.length) return false
+  const kinds = parts.map(classifyOnePhone)
+  return kinds.includes('foreign') && !kinds.includes('us')
+}
+
+/** Countries that have sent us pitches or are where these outfits work from.
+ *  Curated, not exhaustive: the point is a sender who writes their real
+ *  address, not a geography test. "Georgia", "Jordan", "Lebanon", "Holland"
+ *  and "Columbia" are deliberately absent because they are US places. */
+const FOREIGN_COUNTRY = /(?<![\p{L}\p{N}])(austria|österreich|osterreich|germany|deutschland|switzerland|schweiz|suisse|united kingdom|england|scotland|ireland|france|italy|italia|spain|españa|espana|netherlands|belgium|poland|romania|albania|kosovo|serbia|croatia|bosnia|ukraine|russia|turkey|türkiye|turkiye|india|pakistan|bangladesh|sri lanka|nepal|philippines|vietnam|indonesia|malaysia|nigeria|kenya|ghana|egypt|morocco|uae|dubai|australia|new zealand|brazil|argentina|mexico|colombia)(?![\p{L}\p{N}])/giu
+
+/** A word right after the country name that turns it into a US street or
+ *  town: "Ireland Rd", "England Ave", "Mexico Beach" (Bay County, FL), "Poland
+ *  Springs". */
+const PLACE_SUFFIX = /^\s+(st|street|rd|road|ave|avenue|dr|drive|ln|lane|blvd|boulevard|way|ct|court|cir|circle|pl|place|ter|terrace|trl|trail|hwy|highway|pkwy|parkway|loop|run|path|row|beach|springs?|lake|park|heights|village|county|township|twp|oaks?|creek|palms?|point|farms?|hills?|ridge|grove|trace|cove|island|bay|bluff|landing|hollow|woods?|glen|crossing|estates|acres|pines?|pond|swamp|branch)\b/i
+// "city" is deliberately NOT in that list: "Mexico City" is not a US town.
+
+/** A word right before it that does the same: "New Mexico", "New England",
+ *  "Little Turkey Creek". */
+const PLACE_PREFIX = /\b(new|little|lake|mount|mt|port|east|west|north|south)\s+$/i
+
+const US_STATE_NAMES = /\b(alabama|alaska|arizona|arkansas|california|colorado|connecticut|delaware|florida|georgia|hawaii|idaho|illinois|indiana|iowa|kansas|kentucky|louisiana|maine|maryland|massachusetts|michigan|minnesota|mississippi|missouri|montana|nebraska|nevada|new hampshire|new jersey|new mexico|new york|north carolina|north dakota|ohio|oklahoma|oregon|pennsylvania|rhode island|south carolina|south dakota|tennessee|texas|utah|vermont|virginia|washington|west virginia|wisconsin|wyoming|district of columbia|usa|united states)\b/i
+
+/** A state abbreviation in the position an address puts it: after a comma or
+ *  space, and followed by a ZIP, a comma or the end. Case-insensitive because
+ *  people type "deland fl"; the position rule is what keeps "in" and "or" in
+ *  ordinary words from matching. */
+const US_STATE_ABBR = /(?:^|[\s,])(al|ak|az|ar|ca|co|ct|de|dc|fl|ga|hi|id|il|in|ia|ks|ky|la|me|md|ma|mi|mn|ms|mo|mt|ne|nv|nh|nj|nm|ny|nc|nd|oh|ok|or|pa|ri|sc|sd|tn|tx|ut|vt|va|wa|wv|wi|wy)\.?(?=\s*(?:\d{5}\b|,|$))/gim
+
+/** State abbreviations that are also the ISO code of a listed country (DE
+ *  Germany, IN India, AL Albania, AR Argentina, CO Colombia, ID Indonesia, MA
+ *  Morocco). "Berlin, Germany, DE" must not read as Delaware, so these only
+ *  count as US when a ZIP follows them. */
+const ISO_COLLISION = new Set(['de', 'in', 'al', 'ar', 'co', 'id', 'ma'])
+
+/** A 5-digit ZIP where a US address puts it: at the very end, or before
+ *  "USA". European postcodes sit before or after the town and are followed by
+ *  more text ("Paris 75001, France", "10115 Berlin"), so they do not count. */
+const US_ZIP = /\b\d{5}(?:-\d{4})?\s*(?:,?\s*(?:usa|us|united states)\.?)?\s*$/i
+
+/** German, Austrian and Swiss street words, attached ("Steinfeldgasse") or
+ *  separate ("Haupt Strasse"). "weg" and "platz" need a house number after
+ *  them so an English word ending in -weg cannot match by accident. */
+const DACH_STREET = /(strasse|straße|gasse)\b|(weg|platz)\s+\d/i
+
+function hasUsContext(field: string): boolean {
+  if (US_STATE_NAMES.test(field) || US_ZIP.test(field)) return true
+  for (const m of field.matchAll(US_STATE_ABBR)) {
+    const abbr = m[1].toLowerCase()
+    const followedByZip = /^\.?\s*\d{5}\b/.test(field.slice((m.index ?? 0) + m[0].length))
+    if (followedByZip || !ISO_COLLISION.has(abbr)) return true
+  }
+  return false
+}
+
+/** True when an address-type field names a foreign country, or is written as
+ *  a German-style street with no US ZIP.
+ *
+ *  Only fields that ASK for an address are read (propertyLocation here). The
+ *  message box is left alone on purpose: "we just moved over from England and
+ *  need two acres cleared in Pierson" is a customer, and this is Florida.
+ *
+ *  "123 Main St DeLand" with no state or ZIP must pass, and does: it names no
+ *  country and has no German street word. */
+export function isNonUsAddress(data: Record<string, unknown>): boolean {
+  for (const [key, value] of Object.entries(data)) {
+    if (typeof value !== 'string' || !value.trim()) continue
+    // locationContext is set by the page, not the visitor.
+    if (key === 'locationContext' || !/(address|location|street|city|country)/i.test(key)) continue
+    const field = value.trim()
+    const usContext = hasUsContext(field)
+    if (!usContext) {
+      for (const m of field.matchAll(FOREIGN_COUNTRY)) {
+        const before = field.slice(0, m.index)
+        const after = field.slice((m.index ?? 0) + m[0].length)
+        if (PLACE_PREFIX.test(before) || PLACE_SUFFIX.test(after)) continue
+        return true
+      }
+      if (DACH_STREET.test(field)) return true
+    }
+  }
+  return false
+}
+
+/** True when any text field links to a host on SOLICITOR_LINK_DOMAINS, with or
+ *  without a scheme ("your-site-draft.com/designs-..." counts). */
+export function hasSolicitorLink(text: string): boolean {
+  const hosts = text.toLowerCase().match(/(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}/g) ?? []
+  return hosts.some((h) => SOLICITOR_LINK_DOMAINS.some((d) => h === d || h.endsWith('.' + d)))
+}
+
+/** The offer half of the web-design rule. "new website" needs "a" in front:
+ *  "love your new website" is a customer being nice about the site we built,
+ *  "help with a new website" is a pitch. */
+export const WEB_OFFER = /\b(web designer|web developer|website designer|website developer|web design|website design|a new website|redesign(ing)? (of )?your (website|site)|sample designs?|design mock-?ups?|website drafts?|landing page design)\b/i
+
+/** The cold-outreach half. Neither half alone is enough. */
+export const COLD_MARKER = /\b(came across (your|we)|unsubscribe|opt[- ]?out|no obligation|reply (with )?["“]?stop|reach me (on|via) whatsapp|whatsapp|(i['’]?m|i am) always looking for businesses|i was looking at your website|i noticed your website|your website (could|needs|is outdated|looks outdated))\b/i
+
 /** Every text field of a submission joined together, trap fields and timing
  *  excluded, so a pitch typed into any box is seen. */
 export function submissionText(data: Record<string, unknown>): string {
@@ -150,7 +332,16 @@ export function submissionText(data: Record<string, unknown>): string {
 /** Reasons that mean "a salesperson, not a bot". These are HELD: mailed to
  *  Service Storm only, never to the client. Every other reason keeps the old
  *  behaviour (a blocked-submission notice to the tracking alias). */
-const PITCH_REASONS = new Set(['solicitor_domain', 'solicitation_pitch', 'solicitation', 'offer_visibility'])
+const PITCH_REASONS = new Set([
+  'solicitor_domain',
+  'solicitation_pitch',
+  'solicitation',
+  'offer_visibility',
+  REASON_SOLICITOR_LINK,
+  REASON_WEB_DESIGN,
+  REASON_NON_US_PHONE,
+  REASON_NON_US_ADDRESS,
+])
 
 export function isPitchReason(reason: string | null | undefined): boolean {
   return Boolean(reason && PITCH_REASONS.has(reason))
@@ -173,7 +364,13 @@ export const PITCH_THRESHOLD = 2
 
 /** Returns a reason string when the submission looks automated, else null.
  *  Call this before validation and before any send. */
-export function spamReason(data: Record<string, unknown>): string | null {
+export function spamReason(
+  data: Record<string, unknown>,
+  /** The phone and address rules are for the estimate form. A job applicant
+   *  on /join who just arrived and still has a home-country number is a hire,
+   *  not a pitch, so that route turns them off. */
+  opts: { geography?: boolean } = {},
+): string | null {
   const honeypot = String(data[HONEYPOT_NAME] ?? '').trim()
   if (honeypot) return 'honeypot'
   const legacy = String(data[LEGACY_HONEYPOT_NAME] ?? '').trim()
@@ -235,8 +432,19 @@ export function spamReason(data: Record<string, unknown>): string | null {
   }
 
   const everything = submissionText(data)
+
+  // 6 Dec 2026: a sender who keeps the same mock-up host is held whatever
+  // address they write from.
+  if (hasSolicitorLink(everything)) return REASON_SOLICITOR_LINK
+
   if (PITCH_OFFER.test(everything) && PITCH_RANKING.test(everything)) {
     return 'offer_visibility'
+  }
+
+  // 6 Dec 2026: the web-design pitch that never mentions rankings. Both halves
+  // are required: offering web design, and reading as cold outreach.
+  if (WEB_OFFER.test(everything) && COLD_MARKER.test(everything)) {
+    return REASON_WEB_DESIGN
   }
 
   if (message && pitchSignals(message).length >= PITCH_THRESHOLD) {
@@ -261,6 +469,16 @@ export function spamReason(data: Record<string, unknown>): string | null {
     /\bthat('s| is) what we (make happen|do)\b/i,
   ]
   if (message && pitch.some((re) => re.test(message))) return 'solicitation'
+
+  // 6 Dec 2026. Last, so a message that is plainly a pitch is held under its
+  // content reason, which tells whoever reads the held copy more. This company
+  // works one corner of Florida; a number or a property address that says
+  // outright it is abroad is held for a look, never dropped. A number or
+  // address that is merely incomplete is not this rule's business.
+  if (opts.geography !== false) {
+    if (isNonUsPhone(data.phone)) return REASON_NON_US_PHONE
+    if (isNonUsAddress(data)) return REASON_NON_US_ADDRESS
+  }
 
   return null
 }

@@ -5,7 +5,8 @@
 //     npx tsx scripts/check-antispam.mjs
 //
 // Each row is [who, message, propertyLocation].
-import { spamReason, pitchSignals, isPitchReason, PITCH_THRESHOLD, HONEYPOT_NAME, LEGACY_HONEYPOT_NAME } from '../src/lib/antispam.ts'
+import { spamReason, pitchSignals, isPitchReason, PITCH_THRESHOLD, HONEYPOT_NAME, LEGACY_HONEYPOT_NAME, isNonUsPhone, isNonUsAddress, hasSolicitorLink } from '../src/lib/antispam.ts'
+import { readFileSync } from 'node:fs'
 import { getHeldRecipients } from '../src/lib/form-email.ts'
 
 const SPAM = [
@@ -160,6 +161,176 @@ for (const [who, env, want] of [
   const ok = got === want && !got.includes('hlsdeland.com')
   if (!ok) bad++
   console.log(`  ${ok ? 'ok  ' : '*** WRONG ***  '}${got}  ${who}`)
+}
+
+// ---------------------------------------------------------------------------
+// 6 Dec 2026 rules (Orbit #102101): non-US phone, non-US address, known
+// solicitor link, web-design pitch. All four HOLD (Service Storm only).
+// ---------------------------------------------------------------------------
+const check = (section, rows, fn) => {
+  console.log(`\n${section}`)
+  for (const [who, input, want] of rows) {
+    const got = fn(input)
+    const ok = got === want
+    if (!ok) bad++
+    console.log(`  ${ok ? 'ok  ' : '*** WRONG ***  '}${String(got).padEnd(46)} ${who}`)
+  }
+}
+
+// The fixture is the wewashkc submission verbatim. Hoag's form calls the
+// address field propertyLocation, so it is tested both ways.
+const adriana = JSON.parse(readFileSync(new URL('./fixtures/adriana-2026-12-06.json', import.meta.url), 'utf8'))
+const strip = { email: 'adriana@gmail.com', message: adriana.message.replace(/https?:\/\/\S+/g, '') }
+const WD = 'offers web design and reads as cold outreach'
+check('ADRIANA + PARAPHRASES  (want: held, under the reason shown)', [
+  ['fixture verbatim (address key)', adriana, 'solicitor_domain'],
+  ['fixture on the Hoag field names', { name: adriana.name, email: adriana.email, phone: adriana.phone, service: 'Land Clearing', propertyLocation: adriana.address, message: adriana.message }, 'solicitor_domain'],
+  ['new email domain, same draft link', { ...adriana, email: 'adriana@gmail.com' }, 'known solicitor link'],
+  ['new domain, no link (web design + cold)', { ...adriana, ...strip }, WD],
+  ['paraphrase 1: reworded, link on a subdomain', { name: 'Mira K', email: 'mira@proton.me', phone: '+43 660 1234567', service: 'Other', propertyLocation: 'Hauptplatz 3, 8010 Graz', message: 'Hello! I build modern websites for small companies. Here is a preview I made for you: https://hoag.your-site-draft.com/p?x=9' }, 'known solicitor link'],
+  ['paraphrase 2: freelance web developer, WhatsApp', { name: 'Lena', email: 'lena.webs@gmail.com', phone: '', service: 'Other', propertyLocation: '', message: "Hi, I'm a freelance web developer. I came across your company online and put together some sample designs. Reach me on WhatsApp if you'd like to see them." }, WD],
+  ['paraphrase 3: no keywords, Swiss phone only', { name: 'Ana', email: 'ana@gmail.com', phone: '+41 76 451 37 41', service: 'Land Clearing', propertyLocation: '', message: 'Hello, I have a question for you. Please write me back.' }, 'non-US phone'],
+  ['paraphrase 4: no keywords, phone via 0041, Vienna address', { name: 'Ana', email: 'ana@gmail.com', phone: '0041764513741', service: 'Other', propertyLocation: 'Mariahilfer Strasse 12, 1070 Wien, Austria', message: 'Hello, quick question about your company.' }, 'non-US phone'],
+  ['paraphrase 5: US-looking phone, Austrian address', { name: 'Ana', email: 'ana@gmail.com', phone: '', service: 'Other', propertyLocation: 'Steinfeldgasse 16, 2353 Guntramsdorf', message: 'Hello, quick question about your company.' }, 'non-US address'],
+  ['paraphrase 6: redesign + no obligation', { name: 'Tom', email: 'tom@studio.io', phone: '', service: 'Other', propertyLocation: '', message: 'Your site looks dated. I offer a redesign of your website, with no obligation to buy.' }, WD],
+], (p) => spamReason(p))
+
+// Genuine local customers. DeLand / DeLeon Springs / Volusia County, the
+// area this company works. Every one MUST pass.
+check('GENUINE LOCAL CUSTOMERS  (want: null)', [
+  ['(386) phone, full address with ZIP', { name: 'Carl Bennett', phone: '(386) 555-0147', service: 'Land Clearing', propertyLocation: '1420 N Spring Garden Ave, DeLand, FL 32720', message: 'Need about 3 acres cleared for a pole barn. Mostly palmetto and some pines.' }, null],
+  ['+1 386 phone, ZIP only', { name: 'Donna Pruitt', phone: '+1 386 555 0182', service: 'Tree Removal', propertyLocation: '32130', message: 'Big laurel oak leaning toward the house after the storm.' }, null],
+  ['386.555.0100 dotted, town only', { name: 'Ray Oliva', phone: '386.555.0100', service: 'Stump Grinding', propertyLocation: 'Pierson', message: 'Six stumps in the back yard, want them ground below grade.' }, null],
+  ['empty phone, email only', { name: 'Jill Mercer', email: 'jill.mercer@gmail.com', phone: '', service: 'Forestry Mulching', propertyLocation: 'Lake Helen', message: 'Can you mulch the underbrush on 2 acres? No rush.' }, null],
+  ['(904) phone, street address, no ZIP', { name: 'Hank Dyer', phone: '(904) 555-0133', service: 'Land Clearing', propertyLocation: '123 Main St Orange City', message: 'Lot needs clearing before we build.' }, null],
+  ['(407) phone with extension', { name: 'Maria Soto', phone: '407-555-0166 ext 204', service: 'Land Clearing', propertyLocation: 'Sanford, FL', message: 'Commercial lot, 5 acres. Please call my office line.' }, null],
+  ['two numbers in the phone box', { name: 'Gary Tate', phone: '386-555-0101 or 386-555-0102', service: 'Tree Removal', propertyLocation: '32724', message: 'Two pines dead from beetles.' }, null],
+  ['Canadian snowbird, +1 613 number', { name: 'Paul Leblanc', phone: '+1 613 555 0199', service: 'Land Clearing', propertyLocation: 'DeLand FL 32724', message: 'We winter here and want the lot behind the house cleared.' }, null],
+  ['street called Ireland Rd, no ZIP', { name: 'Sue Hart', phone: '386-555-0119', service: 'Tree Removal', propertyLocation: '450 Ireland Rd, DeLeon Springs', message: 'One big oak.' }, null],
+  ['Mexico Beach, FL (a real Florida town)', { name: 'Ron Fay', phone: '850-555-0110', service: 'Land Clearing', propertyLocation: 'Mexico Beach, FL', message: 'Hurricane debris on our lot.' }, null],
+  ['Paris, TX owner of a DeLand lot', { name: 'Bo Reese', phone: '903-555-0144', service: 'Land Clearing', propertyLocation: 'Paris, TX 75460', message: 'I live in Texas, the lot is in DeLand.' }, null],
+  ['Mexico, MO / Poland, OH / New England / New Mexico', { name: 'X', phone: '', service: 'Other', propertyLocation: 'Mexico, MO; Poland OH; New England; New Mexico', message: 'testing collisions' }, null],
+  ['message says they moved from England (message not read for country)', { name: 'Ian Holt', phone: '386-555-0177', service: 'Land Clearing', propertyLocation: 'Pierson', message: 'We just moved over from England and bought 2 acres. Need it cleared.' }, null],
+  ['customer who praises the new website', { name: 'Al', phone: '386-555-0123', service: 'Tree Removal', propertyLocation: '32720', message: 'Came across your truck in DeLand, love the new website! Need a quote for 3 oaks.' }, null],
+  ['customer: came across your new website', { name: 'Al', phone: '386-555-0100', service: 'Land Clearing', propertyLocation: '32720', message: 'I came across your new website and need 2 acres cleared.' }, null],
+  ['customer who is a web designer (no cold marker)', { name: 'Kim', phone: '386-555-0124', service: 'Land Clearing', propertyLocation: '32720', message: "I'm a web designer working from home and need my back acre cleared." }, null],
+  ['customer who prefers WhatsApp (no web offer)', { name: 'Luis', phone: '386-555-0125', service: 'Tree Removal', propertyLocation: '32130', message: 'Can you message me on WhatsApp with a price for two palms?' }, null],
+  ['000-000-0000 test number', { name: 'TEST DO NOT ACTION', phone: '000-000-0000', service: 'Other', propertyLocation: '32720', message: 'test' }, null],
+  ['phone field missing entirely', { name: 'Ed', service: 'Other', propertyLocation: '32720', message: 'Quote for 1 acre.' }, null],
+], (p) => spamReason(p))
+
+// KNOWN AND ACCEPTED: these are the phrases Oscar's 6 Dec spec names on both
+// sides of the web-design rule, so a customer who uses one from each side is
+// held. Held means it reaches Service Storm with a "forward it to the client"
+// line, not that it is dropped. Pinned here so a change to that is deliberate.
+check('KNOWN HELD EDGE CASES  (spec phrases on both sides; held, not dropped)', [
+  ['customer asks who did the web design', { name: 'Al', phone: '386-555-0100', service: 'Land Clearing', propertyLocation: '32720', message: 'I came across your website. Who did your web design? Need 3 acres cleared.' }, WD],
+  ['web developer customer who prefers WhatsApp', { name: 'Raj', phone: '386-555-0100', service: 'Land Clearing', propertyLocation: '32720', message: 'Can you text me on WhatsApp? I am a web developer who just bought 2 acres.' }, WD],
+], (p) => spamReason(p))
+
+check('PHONE UNITS  (isNonUsPhone)', [
+  ['empty', '', false], ['null', null, false], ['number type', 3865550100, false], ['garbage', 'call me', false],
+  ['too short', '555-0100', false], ['zero', '0', false], ['all zeros placeholder', '000-000-0000', false], ['short 00 prefix', '0044 12', false], ['negative-looking', '-386', false],
+  ['10 digits', '3865550100', false], ['11 digits leading 1', '1-386-555-0100', false],
+  ['+1 NANP', '+1 (386) 555-0100', false], ['+44 UK', '+44 7911 123456', true], ['+41 Swiss', '+41 76 451 37 41', true],
+  ['00 prefix foreign', '0043 660 1234567', true], ['011 prefix foreign', '011 44 7911 123456', true],
+  ['001 prefix to a US number', '001 386 555 0100', false], ['011 1 to a US number', '011 1 386 555 0100', false],
+  ['12 bare digits', '447911123456', true], ['11 digits not starting 1 (cannot tell)', '41764513741', false],
+  ['+ alone', '+', false], ['+44 too short to tell', '+44 12', false],
+  ['ext suffix', '(386) 555-0100 x12', false], ['US + foreign pair', '386-555-0100 / +44 7911 123456', false],
+  ['two foreign numbers', '+41 76 451 37 41, +43 660 1234567', true],
+  // From the code review: separators the splitter does not cut on.
+  ['two US numbers, space only', '386-555-0100 386-555-0101', false],
+  ['two US numbers, newline', '386-555-0100\n386-555-0101', false],
+  ['two US numbers, ampersand', '386-555-0100 & 386-555-0101', false],
+  ['US number with wife in parens', '386-555-0100 (wife 386-555-0101)', false],
+  ['extension after a dash', '(386) 555-0100 - 204', false],
+  ['ext: with colon', '386-555-0100 ext:12', false],
+  ['stray plus on a 386 number', '+386 555 0100', false],
+  ['stray plus with parens', '+(386) 555-0100', false],
+  ['stray plus on a 407 number', '+407 555 0166', false],
+  ['real Slovenian number (11 digits)', '+386 1 234 5678', true],
+  ['Mexican mobile', '+52 55 1234 5678', true],
+  ['12 bare digits with spaces (UK)', '44 7911 123456', true],
+], isNonUsPhone)
+
+check('ADDRESS UNITS  (isNonUsAddress)', [
+  ['Austria named', { propertyLocation: 'Vienna, Austria' }, true],
+  ['Österreich', { address: 'Wien, Österreich' }, true],
+  ['German street, German postcode before town', { address: 'Hauptstraße 5, 10115 Berlin' }, true],
+  ['Germany with German postcode', { address: '10115 Berlin, Germany' }, true],
+  ['Weg + number', { address: 'Birkenweg 4, Zürich' }, true],
+  ['incomplete US address', { propertyLocation: '123 Main St Olathe' }, false],
+  ['US address, Austria St with ZIP', { propertyLocation: '12 Austria St, DeLand, FL 32720' }, false],
+  ['Mexico, MO 65265', { address: 'Mexico, MO 65265' }, false],
+  ['Columbia, MO', { address: 'Columbia, MO' }, false],
+  ['Lebanon, KS', { address: 'Lebanon, KS' }, false],
+  ['Holland, MI', { address: 'Holland, MI' }, false],
+  ['Jordan', { address: 'Jordan Lake Rd' }, false],
+  ['England Ave', { propertyLocation: '220 England Ave' }, false],
+  ['Poland Springs', { address: 'Poland Springs' }, false],
+  ['country in message only', { message: 'I am from Germany', propertyLocation: '32720' }, false],
+  ['locationContext is page-set, ignored', { locationContext: 'India' }, false],
+  ['India in the city field', { city: 'Mumbai, India' }, true],
+  ['Indiana is not India', { address: 'Gary, Indiana' }, false],
+  ['Turkey Creek with no state', { propertyLocation: 'Little Turkey Creek' }, false],
+  ['empty / non-string', { propertyLocation: '', address: 42 }, false],
+  // From the code review: Florida streets and places with a country word.
+  ['Turkey Oak Dr', { propertyLocation: '1234 Turkey Oak Dr, Deltona' }, false],
+  ['India Palm Dr', { propertyLocation: 'India Palm Dr, Edgewater' }, false],
+  ['Turkey Creek Rd', { propertyLocation: 'Turkey Creek Rd, Plant City' }, false],
+  ['Holland Ave, Turkey Point', { propertyLocation: 'Holland Ave, Turkey Point' }, false],
+  ['Ireland Farm Rd', { propertyLocation: 'Ireland Farm Rd, DeLand' }, false],
+  ['Kenya Path', { propertyLocation: '10 Kenya Path, Deltona' }, false],
+  // From the code review: foreign addresses the US-context test let through.
+  ['Germany then DE', { address: 'Berlin, Germany, DE' }, true],
+  ['India then IN', { address: 'Mumbai, India, IN' }, true],
+  ['German street, postcode mid-field', { address: 'Musterstrasse 5, Berlin 10115, Germany' }, true],
+  ['Paris 75001, France', { address: 'Paris 75001, France' }, true],
+  ['Ireland then co', { address: 'Cork, Ireland, co' }, true],
+  ['Mexico City', { propertyLocation: 'Mexico City' }, true],
+  ['lowercase US state still counts', { propertyLocation: 'poland, oh' }, false],
+  ['Delaware with ZIP still counts', { address: 'Delmar, DE 19940' }, false],
+], isNonUsAddress)
+
+check('SOLICITOR LINK UNITS  (hasSolicitorLink)', [
+  ['https link', 'see https://your-site-draft.com/x', true],
+  ['bare host', 'your-site-draft.com/designs', true],
+  ['subdomain', 'http://a.b.your-site-draft.com', true],
+  ['lookalike host', 'https://not-your-site-draft.com', false],
+  ['suffix trick', 'your-site-draft.com.evil.net', false],
+  ['no links', 'Need 2 acres cleared', false],
+], hasSolicitorLink)
+
+check('NEW REASONS ARE HELD, NOT DROPPED  (isPitchReason)', [
+  ['non-US phone', 'non-US phone', true], ['non-US address', 'non-US address', true],
+  ['known solicitor link', 'known solicitor link', true], ['web design', WD, true],
+  ['honeypot still not held', 'honeypot', false], ['out_of_area_zip still not held', 'out_of_area_zip', false],
+], isPitchReason)
+
+// Ordering: the existing blocks still win, and a pitch is held under its
+// content reason rather than the phone.
+check('ORDER AND REPLAY', [
+  ['honeypot beats foreign phone', { [HONEYPOT_NAME]: 'x', phone: '+44 7911 123456' }, 'honeypot'],
+  ['too fast beats foreign phone', { _elapsedMs: 500, phone: '+44 7911 123456' }, 'too_fast'],
+  ['out-of-area zip beats foreign phone', { propertyLocation: '91360', phone: '+44 7911 123456' }, 'out_of_area_zip'],
+  ['SEO pitch with foreign phone keeps offer_visibility', { phone: '+91 98765 43210', message: 'We specialize in local SEO and can get you on page one of Google.' }, 'offer_visibility'],
+], (p) => spamReason(p))
+
+// /join passes { geography: false }: a new arrival applying for a job with a
+// home-country number is a hire, not a pitch. Content rules still apply there.
+check('/JOIN (geography off)', [
+  ['applicant with a Mexican mobile', { name: 'Jose', email: 'jose@gmail.com', phone: '+52 55 1234 5678', position: 'Equipment Operator', experience: '8 years forestry mulcher operator' }, null],
+  ['applicant with a UK mobile and UK town', { name: 'Sam', email: 'sam@gmail.com', phone: '+44 7911 123456', city: 'Leeds, England', position: 'Operator', experience: '5 years' }, null],
+  ['web-design pitch on /join is still held', { name: 'Lena', email: 'lena@gmail.com', phone: '+43 660 1234567', position: 'Other', experience: "I'm a web designer. I came across your company and made sample designs." }, WD],
+], (p) => spamReason(p, { geography: false }))
+// Same input twice in a row: no regex state carries between calls.
+{
+  const p = { propertyLocation: 'Vienna, Austria' }
+  const a = spamReason(p), b = spamReason(p), c = spamReason({ propertyLocation: 'Vienna, Austria' })
+  const ok = a === 'non-US address' && a === b && b === c
+  if (!ok) bad++
+  console.log(`  ${ok ? 'ok  ' : '*** WRONG ***  '}${String(a).padEnd(46)} replayed three times, same answer`)
 }
 
 console.log(bad === 0 ? '\nall correct' : `\n${bad} WRONG`)

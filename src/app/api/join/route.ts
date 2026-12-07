@@ -11,7 +11,8 @@ export async function POST(request: NextRequest) {
     // Invisible anti-spam. Runs before validation and before any send, so junk
     // never reaches Tyler or burns a Resend send. A 200 keeps a bot from
     // learning which layer caught it.
-    const spam = spamReason(payload)
+    // Geography off: an applicant with a home-country number is a hire, not a pitch.
+    const spam = spamReason(payload, { geography: false })
     // A sales pitch is HELD, not dropped: it runs through the normal email
     // below but goes to Service Storm only (see sendFormEmail heldReason).
     // Bot traps and the other junk rules keep the blocked-notice behaviour.
