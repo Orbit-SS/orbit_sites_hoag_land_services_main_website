@@ -226,9 +226,65 @@ check('GENUINE LOCAL CUSTOMERS  (want: null)', [
 // held. Held means it reaches Service Storm with a "forward it to the client"
 // line, not that it is dropped. Pinned here so a change to that is deliberate.
 check('KNOWN HELD EDGE CASES  (spec phrases on both sides; held, not dropped)', [
-  ['customer asks who did the web design', { name: 'Al', phone: '386-555-0100', service: 'Land Clearing', propertyLocation: '32720', message: 'I came across your website. Who did your web design? Need 3 acres cleared.' }, WD],
   ['web developer customer who prefers WhatsApp', { name: 'Raj', phone: '386-555-0100', service: 'Land Clearing', propertyLocation: '32720', message: 'Can you text me on WhatsApp? I am a web developer who just bought 2 acres.' }, WD],
 ], (p) => spamReason(p))
+
+// Cross-site review, 7 Dec 2026.
+check('WEB-DESIGN RULE, CROSS-SITE REVIEW', [
+  ['customer: came across your website design', { name: 'Al', phone: '386-555-0100', service: 'Land Clearing', propertyLocation: '32720', message: 'I came across your website design, need a quote for 3 acres.' }, null],
+  ['customer asks who did the web design', { name: 'Al', phone: '386-555-0100', service: 'Land Clearing', propertyLocation: '32720', message: 'I came across your website. Who did your web design? Need 3 acres cleared.' }, null],
+  ['customer: quote from our sample designs, no obligation', { name: 'Di', phone: '386-555-0140', service: 'Land Clearing', propertyLocation: '32720', message: 'Can you quote from our sample designs for the pond area? No obligation, just pricing.' }, null],
+  ['company field names web design, cold marker in message', { name: 'Ed', company: 'Smith Web Design LLC', phone: '386-555-0141', service: 'Land Clearing', propertyLocation: '32720', message: 'Came across your truck on 17-92. Need 2 acres cleared.' }, null],
+  ['pitch: build you a new site', { name: 'P', email: 'p@gmail.com', phone: '', service: 'Other', propertyLocation: '', message: 'I came across your company and can build you a new site this week.' }, WD],
+  ['pitch: web site designer', { name: 'P', email: 'p@gmail.com', phone: '', service: 'Other', propertyLocation: '', message: "I'm a web site designer. Reply STOP to opt out." }, WD],
+  ['pitch: I design websites', { name: 'P', email: 'p@gmail.com', phone: '', service: 'Other', propertyLocation: '', message: 'Hi, I design websites for contractors. Reach me on WhatsApp.' }, WD],
+  ['pitch: sample website designs', { name: 'P', email: 'p@gmail.com', phone: '', service: 'Other', propertyLocation: '', message: 'I made sample website designs, no obligation.' }, WD],
+  ['pitch: sample designs for your industry', { name: 'P', email: 'p@gmail.com', phone: '', service: 'Other', propertyLocation: '', message: "I'd be happy to show you sample designs for your industry, with no obligation of course." }, WD],
+  ['pitch: website mock-ups', { name: 'P', email: 'p@gmail.com', phone: '', service: 'Other', propertyLocation: '', message: 'I came across your company and made website mock-ups for you.' }, WD],
+], (p) => spamReason(p))
+
+// Cross-site review, 7 Dec 2026: the old link regex took 3.5-9.7 s on a
+// 150 KB crafted field. Every crafted input must finish in under 100 ms, for
+// the link scan alone and for the whole filter.
+console.log('\nTIMING  (150 KB crafted inputs, want < 100 ms each)')
+{
+  const N = 150_000
+  const crafted = [
+    ['a.a.a.a... then a digit', 'a.'.repeat(N / 2) + '1'],
+    ['a-a-a-... then a dot', 'a-'.repeat(N / 2) + '.'],
+    ['one long label', 'a'.repeat(N) + '.c'],
+    ['dots only', '.'.repeat(N)],
+    ['digits and spaces', '1 '.repeat(N / 2)],
+    ['your your your ...', 'your '.repeat(N / 5)],
+    ['link at the end of a padded field', 'x '.repeat(N / 2) + 'your-site-draft.com'],
+  ]
+  for (const [who, text] of crafted) {
+    for (const [label, fn] of [
+      ['hasSolicitorLink', () => hasSolicitorLink(text)],
+      ['spamReason(message)', () => spamReason({ message: text, phone: text.slice(0, 5000), propertyLocation: text.slice(0, 5000) })],
+    ]) {
+      const t0 = performance.now(); fn(); const ms = performance.now() - t0
+      const ok = ms < 100
+      if (!ok) bad++
+      console.log(`  ${ok ? 'ok  ' : '*** SLOW ***  '}${ms.toFixed(1).padStart(7)} ms  ${label.padEnd(20)} ${who}`)
+    }
+  }
+}
+// A link behind 60 KB of padding in its own field is still found (the
+// scan reads as much as the route accepts).
+{
+  const r = spamReason({ message: 'x '.repeat(30_000) + 'see your-site-draft.com/p' })
+  const ok = r === 'known solicitor link'
+  if (!ok) bad++
+  console.log(`  ${ok ? 'ok  ' : '*** WRONG ***  '}${String(r).padEnd(46)} link after 60 KB of padding in the same field`)
+}
+// A link in a short field still counts when another field is padded.
+{
+  const r = spamReason({ message: 'x '.repeat(80_000), service: 'see your-site-draft.com/p' })
+  const ok = r === 'known solicitor link'
+  if (!ok) bad++
+  console.log(`  ${ok ? 'ok  ' : '*** WRONG ***  '}${String(r).padEnd(46)} padding one field does not hide a link in another`)
+}
 
 check('PHONE UNITS  (isNonUsPhone)', [
   ['empty', '', false], ['null', null, false], ['number type', 3865550100, false], ['garbage', 'call me', false],

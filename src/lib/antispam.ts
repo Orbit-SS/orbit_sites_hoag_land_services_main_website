@@ -305,17 +305,44 @@ export function isNonUsAddress(data: Record<string, unknown>): boolean {
   return false
 }
 
-/** True when any text field links to a host on SOLICITOR_LINK_DOMAINS, with or
- *  without a scheme ("your-site-draft.com/designs-..." counts). */
+/** Largest request body the form routes will parse, in characters. The
+ *  longest real Hoag submission is well under 5 KB; 64 KB leaves room for a
+ *  very long message and still keeps every regex below fast. */
+export const MAX_BODY_CHARS = 64_000
+
+/** Longest stretch of one field the link scan reads: the same as the body
+ *  cap, so a link cannot be hidden behind padding in a body the route accepts.
+ *  The regex below is linear, about 1 ms on 150 KB, so this is a backstop for
+ *  callers that skip the route cap, not a speed fix. */
+const LINK_SCAN_CAP = MAX_BODY_CHARS
+
+/** True when the text links to a host on SOLICITOR_LINK_DOMAINS, with or
+ *  without a scheme ("your-site-draft.com/designs-..." counts).
+ *
+ *  The lookbehind lets a host match start only where a host can start. Without
+ *  it a crafted "a.a.a.a...1" field made the regex retry from every position:
+ *  3.5 to 9.7 seconds on 150 KB (cross-site review, 7 Dec 2026). Each field is
+ *  passed in separately and capped, so padding one box cannot push a link in
+ *  another past the cap. */
 export function hasSolicitorLink(text: string): boolean {
-  const hosts = text.toLowerCase().match(/(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}/g) ?? []
+  const hosts = String(text ?? '')
+    .slice(0, LINK_SCAN_CAP)
+    .toLowerCase()
+    .match(/(?<![a-z0-9.-])(?:[a-z0-9-]+\.)+[a-z]{2,}(?![a-z0-9-])/g)
+  if (!hosts) return false
   return hosts.some((h) => SOLICITOR_LINK_DOMAINS.some((d) => h === d || h.endsWith('.' + d)))
 }
 
-/** The offer half of the web-design rule. "new website" needs "a" in front:
- *  "love your new website" is a customer being nice about the site we built,
- *  "help with a new website" is a pitch. */
-export const WEB_OFFER = /\b(web designer|web developer|website designer|website developer|web design|website design|a new website|redesign(ing)? (of )?your (website|site)|sample designs?|design mock-?ups?|website drafts?|landing page design)\b/i
+/** The offer half of the web-design rule.
+ *
+ *  - "new website" needs "a" in front: "love your new website" is a customer
+ *    being nice about the site we built, "help with a new website" is a pitch.
+ *  - "web design" after your/our/my is talk ABOUT a site ("I came across your
+ *    website design"), not an offer to make one.
+ *  - "sample designs" and "mock-ups" only count when they are of a website or
+ *    for the recipient's business: "can you quote from our sample designs" is
+ *    a customer. */
+export const WEB_OFFER = /\b(web ?(site )?(designer|developer)s?|(?<!\b(your|our|my) )web ?(site)? design|a new (web ?)?site|build (you|your business) a (new )?(web ?)?site|i (design|build) (web ?sites|sites)|redesign(ing)? (of )?your (web ?)?site|sample (web|web ?site|site) designs?|sample designs? (for|of) your (industry|business|company)|(web|web ?site|site) (design )?mock-?ups?|design mock-?ups? (of|for) your (web ?)?site|web ?site drafts?|landing page designs?)\b/i
 
 /** The cold-outreach half. Neither half alone is enough. */
 export const COLD_MARKER = /\b(came across (your|we)|unsubscribe|opt[- ]?out|no obligation|reply (with )?["“]?stop|reach me (on|via) whatsapp|whatsapp|(i['’]?m|i am) always looking for businesses|i was looking at your website|i noticed your website|your website (could|needs|is outdated|looks outdated))\b/i
@@ -436,7 +463,9 @@ export function spamReason(
 
   // 6 Dec 2026: a sender who keeps the same mock-up host is held whatever
   // address they write from.
-  if (hasSolicitorLink(everything)) return REASON_SOLICITOR_LINK
+  if (Object.entries(data).some(([k, v]) => k !== HONEYPOT_NAME && k !== LEGACY_HONEYPOT_NAME && typeof v === 'string' && hasSolicitorLink(v))) {
+    return REASON_SOLICITOR_LINK
+  }
 
   if (PITCH_OFFER.test(everything) && PITCH_RANKING.test(everything)) {
     return 'offer_visibility'
@@ -444,7 +473,12 @@ export function spamReason(
 
   // 6 Dec 2026: the web-design pitch that never mentions rankings. Both halves
   // are required: offering web design, and reading as cold outreach.
-  if (WEB_OFFER.test(everything) && COLD_MARKER.test(everything)) {
+  // The company field is left out: "Smith Web Design LLC" is a customer's
+  // employer, not an offer.
+  const { company: _company, ...withoutCompany } = data
+  void _company
+  const webText = submissionText(withoutCompany)
+  if (WEB_OFFER.test(webText) && COLD_MARKER.test(webText)) {
     return REASON_WEB_DESIGN
   }
 
