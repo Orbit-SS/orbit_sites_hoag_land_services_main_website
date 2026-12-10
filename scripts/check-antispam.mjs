@@ -5,7 +5,7 @@
 //     npx tsx scripts/check-antispam.mjs
 //
 // Each row is [who, message, propertyLocation].
-import { spamReason, pitchSignals, isPitchReason, PITCH_THRESHOLD, HONEYPOT_NAME, LEGACY_HONEYPOT_NAME, isNonUsPhone, isNonUsAddress, hasSolicitorLink } from '../src/lib/antispam.ts'
+import { heldLabel, heldNote, spamReason, pitchSignals, isPitchReason, PITCH_THRESHOLD, HONEYPOT_NAME, LEGACY_HONEYPOT_NAME, isNonUsPhone, isNonUsAddress, hasSolicitorLink } from '../src/lib/antispam.ts'
 import { readFileSync } from 'node:fs'
 import { getHeldRecipients } from '../src/lib/form-email.ts'
 
@@ -396,6 +396,17 @@ check('/JOIN (geography off)', [
   const ok = a === 'non-US address' && a === b && b === c
   if (!ok) bad++
   console.log(`  ${ok ? 'ok  ' : '*** WRONG ***  '}${String(a).padEnd(46)} replayed three times, same answer`)
+}
+
+// Label: an outside-US hold is not called a pitch; a foreign pitch still is.
+for (const [r, want] of [
+  ['non-US phone', '[Held: outside US]'], ['non-US address', '[Held: outside US]'],
+  ['known solicitor link', '[Blocked: solicitation]'], ['anything else', '[Blocked: solicitation]'],
+  [spamReason({ name: 'A', email: 'a@gmail.com', phone: '+41 76 451 37 41', message: "I'm a web designer and came across your company. No obligation.", _elapsedMs: 95000 }), '[Blocked: solicitation]'],
+]) {
+  const ok = heldLabel(r) === want && /sales pitch/.test(heldNote(r)) === want.startsWith('[Blocked')
+  if (!ok) bad += 1
+  console.log(`  ${ok ? 'ok  ' : '*** WRONG ***  '}${want}  <- ${r}`)
 }
 
 console.log(bad === 0 ? '\nall correct' : `\n${bad} WRONG`)

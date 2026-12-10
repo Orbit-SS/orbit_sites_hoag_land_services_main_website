@@ -517,3 +517,23 @@ export function spamReason(
 
   return null
 }
+
+/** True when the only thing wrong is geography: a phone or address outside the
+ *  US. That may be a real overseas customer, so it must not be labelled a pitch. */
+export function isOutsideUsReason(reason: string): boolean {
+  return reason === 'non-US phone' || reason === 'non-US address'
+}
+
+/** Subject prefix for a held lead. Orbit files "[Blocked" subjects as spam, so
+ *  an outside-US hold deliberately starts differently and stays a visible lead. */
+export function heldLabel(reason: string): string {
+  return isOutsideUsReason(reason) ? '[Held: outside US]' : '[Blocked: solicitation]'
+}
+
+/** First line of the held email, read by whoever decides whether to forward it. */
+export function heldNote(reason: string): string {
+  const why = isOutsideUsReason(reason)
+    ? `the phone or address looks to be outside the US (${reason})`
+    : `flagged as a sales pitch (${reason})`
+  return `Held from the client: ${why}. Forward it to the client if this is a real customer.`
+}
