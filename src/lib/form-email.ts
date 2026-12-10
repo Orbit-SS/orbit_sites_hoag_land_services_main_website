@@ -19,6 +19,8 @@
 //                       Prefer LEAD_TRACKING_EMAIL; set this empty to disable.
 //   FORM_NOTIFY_OVERRIDE  test escape hatch — see below.
 
+import { heldLabel, heldNote } from './antispam'
+
 const RESEND_ENDPOINT = 'https://api.resend.com/emails'
 
 const DEFAULT_NOTIFY = 'tyler@hlsdeland.com'
@@ -133,10 +135,8 @@ export function getHeldRecipients(): string[] {
   return unique.length ? unique : ['support@servicestorm.io']
 }
 
-export const HELD_SUBJECT_PREFIX = '[Blocked: solicitation] '
-
 export function heldNotice(reason: string): string {
-  return `Held from the client: flagged as a sales pitch (${reason}). Forward it to the client if this is a real customer.`
+  return heldNote(reason)
 }
 
 export function fromAddress(): string {
@@ -171,7 +171,7 @@ export async function sendFormEmail(opts: {
   const body: Record<string, unknown> = {
     from: fromAddress(),
     to,
-    subject: opts.heldReason ? HELD_SUBJECT_PREFIX + opts.subject : opts.subject,
+    subject: opts.heldReason ? `${heldLabel(opts.heldReason)} ${opts.subject}` : opts.subject,
     html: opts.html,
     text: opts.text,
   }

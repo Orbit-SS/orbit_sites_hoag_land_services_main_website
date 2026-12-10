@@ -1,12 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { sendFormEmail, isResendConfigured, heldNotice } from '@/lib/form-email'
 import { renderBrandedEmail, type Field } from '@/lib/email-template'
-import { spamReason, isPitchReason } from '@/lib/antispam'
+import { spamReason, isPitchReason, MAX_BODY_CHARS } from '@/lib/antispam'
 import { notifyBlockedSubmission } from '@/lib/spam-notice'
 
 export async function POST(request: NextRequest) {
   try {
-    const payload = await request.json()
+    // Capped before parsing so a padded body cannot tie up the instance in
+    // the filter below. A real submission is a few KB at most.
+    const raw = await request.text()
+    if (raw.length > MAX_BODY_CHARS) {
+      console.log('[CONTACT:too-large]', raw.length)
+      return NextResponse.json({ error: 'Submission too large' }, { status: 413 })
+    }
+    const payload = JSON.parse(raw)
 
     // Invisible anti-spam. Runs before validation and before any send, so junk
     // never reaches Tyler or burns a Resend send. A 200 keeps a bot from
