@@ -398,6 +398,17 @@ check('/JOIN (geography off)', [
   console.log(`  ${ok ? 'ok  ' : '*** WRONG ***  '}${String(a).padEnd(46)} replayed three times, same answer`)
 }
 
+// Long runs of spaces cannot pin the phone or location check.
+for (const [who, fn] of [['phone', (v) => isNonUsPhone(v)], ['location', (v) => isNonUsAddress({ propertyLocation: v })]]) {
+  for (const n of [63000, 150000]) {
+    const t0 = performance.now()
+    fn('66062' + ' '.repeat(n) + 'x'); fn('386-555-0100' + ' '.repeat(n) + 'x'); fn('x 1 '.repeat(n / 4)); fn('\n '.repeat(n / 2) + 'x')
+    const ms = performance.now() - t0
+    const ok = ms < 200
+    if (!ok) bad += 1
+    console.log(`  ${ok ? 'ok  ' : '*** WRONG ***  '}${ms.toFixed(1)} ms  ${who}, ${n} padding`)
+  }
+}
 // Label: an outside-US hold is not called a pitch; a foreign pitch still is.
 for (const [r, want] of [
   ['non-US phone', '[Held: outside US]'], ['non-US address', '[Held: outside US]'],

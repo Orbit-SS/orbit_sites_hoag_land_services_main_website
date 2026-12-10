@@ -217,7 +217,11 @@ const NANP_IN_TEXT = /(?<![\d+])(?:1[\s.-]?)?\(?[2-9]\d{2}\)?[\s.-]?[2-9]\d{2}[\
  *  none is US: someone who gives a Florida number as well is a local. */
 export function isNonUsPhone(phone: unknown): boolean {
   if (typeof phone !== 'string' || !phone.trim()) return false
+  // Runs of spaces are collapsed first: patterns that rescan a long run from
+  // every position took seconds on a padded field.
   const parts = phone
+    .replace(/[^\S\n]+/g, ' ')
+    .slice(0, 500)
     .split(/[,;/|&\n]|\b(?:or|and|cell|mobile|home|work|office|wife|husband)\b/i)
     .map((p) => p.trim())
     .filter((p) => /\d/.test(p))
@@ -290,7 +294,7 @@ export function isNonUsAddress(data: Record<string, unknown>): boolean {
     if (typeof value !== 'string' || !value.trim()) continue
     // locationContext is set by the page, not the visitor.
     if (key === 'locationContext' || !/(address|location|street|city|country)/i.test(key)) continue
-    const field = value.trim()
+    const field = value.replace(/\s+/g, ' ').trim().slice(0, 1000)
     const usContext = hasUsContext(field)
     if (!usContext) {
       for (const m of field.matchAll(FOREIGN_COUNTRY)) {
