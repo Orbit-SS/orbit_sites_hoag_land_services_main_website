@@ -100,12 +100,19 @@ export function getLeadTrackingRecipients(exclude: string[] = []): string[] {
  * misses it. `?? ` not `|| ` — setting CONTACT_CC_EMAIL to an empty string is
  * how you deliberately turn the copy off.
  *
+ * When unset it falls back to the Hoag tracking alias, which delivers to the
+ * shared Service Storm inbox that Orbit reads. Never default to a person's own
+ * inbox: until 18 Dec 2026 this fell back to spencer@, so a missing env var
+ * quietly copied every lead to one person instead of the team.
+ *
  * Suppressed while FORM_NOTIFY_OVERRIDE is set, so a test send goes to exactly
  * one place rather than quietly copying the agency inbox as well.
  */
+export const DEFAULT_AGENCY_COPY = 'hoag.leads@servicestorm.io'
+
 export function getCcRecipients(primary: string[]): string[] {
   if (process.env.FORM_NOTIFY_OVERRIDE?.trim()) return []
-  const cc = process.env.CONTACT_CC_EMAIL ?? 'spencer@servicestorm.io'
+  const cc = process.env.CONTACT_CC_EMAIL ?? DEFAULT_AGENCY_COPY
   const seen = new Set(primary.map((s) => s.toLowerCase()))
   return cc
     .split(',')

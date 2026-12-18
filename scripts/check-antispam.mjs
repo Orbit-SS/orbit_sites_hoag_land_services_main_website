@@ -151,10 +151,11 @@ for (const [who, payload] of [['honeypot', { [HONEYPOT_NAME]: 'x' }], ['too fast
   if (!ok) bad++
   console.log(`  ${ok ? 'ok  ' : '*** WRONG ***  '}${String(r).padEnd(18)} ${who} (not held)`)
 }
-const keep = (v) => { const o = { ...process.env }; Object.assign(process.env, v); const r = getHeldRecipients(); process.env = o; return r.join(',') }
+const keep = (v) => { const o = { ...process.env }; for (const [k, val] of Object.entries(v)) { if (val === undefined) delete process.env[k]; else process.env[k] = val } const r = getHeldRecipients(); process.env = o; return r.join(',') }
 delete process.env.FORM_NOTIFY_OVERRIDE
 for (const [who, env, want] of [
-  ['client + Service Storm bcc', { FORM_NOTIFY_EMAIL: 'tyler@hlsdeland.com', LEAD_TRACKING_EMAIL: 'track@servicestorm.io', CONTACT_CC_EMAIL: 'spencer@servicestorm.io' }, 'track@servicestorm.io,spencer@servicestorm.io'],
+  ['client + Service Storm bcc', { FORM_NOTIFY_EMAIL: 'tyler@hlsdeland.com', LEAD_TRACKING_EMAIL: 'track@servicestorm.io', CONTACT_CC_EMAIL: 'hoag.leads@servicestorm.io' }, 'track@servicestorm.io,hoag.leads@servicestorm.io'],
+  ['CONTACT_CC_EMAIL missing: team alias, never a person', { FORM_NOTIFY_EMAIL: 'tyler@hlsdeland.com', LEAD_TRACKING_EMAIL: '', CONTACT_CC_EMAIL: undefined }, 'hoag.leads@servicestorm.io'],
   ['no Service Storm address at all', { FORM_NOTIFY_EMAIL: 'tyler@hlsdeland.com', LEAD_TRACKING_EMAIL: '', CONTACT_CC_EMAIL: '' }, 'support@servicestorm.io'],
 ]) {
   const got = keep(env)
