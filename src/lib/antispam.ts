@@ -108,7 +108,7 @@ const PITCH_SIGNALS: [string, RegExp][] = [
   // keep a customer out: "we are a property management company" and "our
   // company does SEO for local shops" both still score zero.
   ['offers_service_to_businesses',
-   /\b(i|we|my team|our team|our company)\b[^.!?]{0,40}\b(help|helps|helped|work with|partner with|speciali[sz]e[sd]? in)\b[^.!?]{0,70}\b(business(es)?|compan(y|ies)|contractors?|owners?|clients?|services|pros)\b|\b(digital|marketing|seo|advertising|media|growth|web|creative|branding|lead[- ]gen(eration)?|full[- ]service)[^.!?]{0,25}\b(agency|agencies)\b[^.!?]{0,130}\b(seo|web ?site design|web design|google (reviews|ads|business)|lead response|ppc|social media|paid (ads|search)|content marketing|email marketing)\b/i],
+   /\b(i|we|my team|our team|our company)\b[^.!?]{0,40}\b(help|helps|helped|work with|partner with|speciali[sz]e[sd]? in)\b[^.!?]{0,70}\b(business(es)?|compan(y|ies)|contractors?|owners?|clients?|services|pros)\b|\b(digital|marketing|seo|advertising|media|growth|web|creative|branding|full[- ]service)[^.!?]{0,25}\b(agency|agencies)\b[^.!?]{0,130}\b(seo|web ?site design|web design|google (reviews|ads|business)|lead response|ppc|social media|paid (ads|search)|content marketing|email marketing)\b/i],
 
   // Talks about the RECIPIENT's business as something to be improved.
   //
@@ -118,7 +118,7 @@ const PITCH_SIGNALS: [string, RegExp][] = [
   // "crew", which were never in it. The words left are ones a person hiring a
   // land clearing company has no reason to use.
   ['about_their_business',
-   /\byour (business|company|pipeline|revenue|sales|marketing|online presence|brand|goals|offer)\b/i],
+   /\byour (pipeline|revenue|sales|marketing|online presence|brand|goals|offer)\b|\byour (business|company)\b[^.!?]{0,60}\b(grow(ing|th)?|scal(e|ing)|more (leads?|customers?|calls?|jobs?|revenue|traffic|bookings?)|losing|missing out|left on the table|untapped|potential|stand out|outrank|ahead of)\b|\b(grow|grows|growing|scale|scaling|double|triple) (your )?(business|company)\b/i],
 
   // Commercial terms the sender is offering TO the recipient.
   //
@@ -146,7 +146,7 @@ const PITCH_SIGNALS: [string, RegExp][] = [
   // demo sits beside it, so "it's a 30 min drive from DeLand" is not a
   // signal.
   ['asks_for_a_meeting',
-   /\b(open to (chat|chatting|a (quick )?call)|hop on a call|book a (quick )?call|15[- ]?minute|can i send (it|this|that) over|quick (intro )?video|calendly\.com|let me know if you'?re interested|if you'?re interested or not|would love to hear what your goals)\b|\b(grab|claim|snag)\b[^.!?]{0,30}\b\d{1,2}[- ]?min(ute)?s?\b|\b\d{1,2}[- ]?min(ute)?s?\b[^.!?]{0,25}\b(intro call|discovery call|demo)\b|\b(intro call|discovery call|demo)\b[^.!?]{0,25}\b\d{1,2}[- ]?min(ute)?s?\b/i],
+   /\b(open to (chat|chatting|a (quick )?call)|hop on a call|book a (quick )?call|15[- ]?minute|calendly\.com|let me know if you'?re interested|if you'?re interested or not|would love to hear what your goals)\b|\b(grab|claim|snag)\b[^.!?]{0,30}\b\d{1,2}[- ]?min(ute)?s?\b|\b\d{1,2}[- ]?min(ute)?s?\b[^.!?]{0,25}\b(intro call|discovery call|demo)\b|\b(intro call|discovery call|demo)\b[^.!?]{0,25}\b\d{1,2}[- ]?min(ute)?s?\b/i],
 
   // Says outright that it is not an enquiry. Added 24 Nov 2026 after
   // "Porchlight Sites" pitched Tyler a replacement website and scored zero on

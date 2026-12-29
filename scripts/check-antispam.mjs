@@ -569,6 +569,19 @@ const NEAR_MISSES = [
   ['customer asking for a site analysis', 'Can you send me a site analysis for the parcel before we close?', '32724'],
   ['customer asking for a site audit', 'We need a site audit and a drainage report sent over for the permit.', '32720'],
 
+  // --- Fourth fresh-eyes round, on the WeLightKC copy. The first finding was
+  // the worst one yet: `about_their_business` matched the bare two-word
+  // phrase "your business" / "your company", which is not an act a pitch
+  // performs. It handed every message half the threshold for free, and seven
+  // of seven plausible customer messages were held by it. These six rows are
+  // those counterexamples, pinned so the rule cannot drift back.
+  ['customer who cannot find the opening hours', 'Your business hours are not on the site. Are you open to a quick call tomorrow?', '32720', 1],
+  ['customer asking about a maintenance retainer', 'Do you do a retainer for maintenance? Your company was recommended by our landscaper.', '32720', 1],
+  ['HOA board asking for the insurance certificate', 'Our HOA board wants to book a call and see your company insurance certificate.', '32720', 1],
+  ['property manager asking for a commercial rate', 'I am the property manager for three strip malls and I would like to quote your company rate for clearing behind them.', '32720', 1],
+  ['homeowner who filmed the job for us', 'I took a quick video of the house. Your company was recommended to me.', '32720'],
+  ['homeowner offering to send the footage over', 'Can I send it over? Your company was recommended to me.', '32720'],
+
   // --- Third fresh-eyes round, same day, on the AXE copy of these rules. The
   // first one is the serious one: two signals that are meant to be
   // independent shared the words "business" and "marketing", so one phrase
@@ -662,6 +675,7 @@ console.log('\nKNOWN GAPS  (still get through; reported, not asserted)')
 for (const [who, message] of [
   ['short agency pitch that lists no services and quotes no figure', "We are a growth agency and we get contractors seen. Happy to put together a complimentary rundown of the gaps - want me to drop it over?"],
   ['site-speed pitch that writes the figure as a word', 'Your home page takes over nine seconds to paint on mobile. I can record a short walkthrough of what I found.'],
+  ['agency that sells leads and nothing else, in one clause', 'We are a lead generation agency doing SEO.'],
   ['event sponsorship request (Clayton Richey, 27 Dec)', 'We have a veteran event coming up here in Orlando and wanted to invite you out and see if you would be interested in sponsoring it potentially. You can find more info on our website. Bryan wanted me to reach out to you. Do you have time to chat this week?'],
 ]) {
   const r = spamReason({ name: 'S', email: 's@gmail.com', message })
