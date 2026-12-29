@@ -582,6 +582,32 @@ const NEAR_MISSES = [
   ['homeowner who filmed the job for us', 'I took a quick video of the house. Your company was recommended to me.', '32720'],
   ['homeowner offering to send the footage over', 'Can I send it over? Your company was recommended to me.', '32720'],
 
+  // --- Fifth round, run on the Cooler Door Parts and Precision CNC ports.
+  // Both reviewers held ordinary buyers through the real production function
+  // and between them found that EVERY rule below had a branch that was a
+  // phrase rather than an act. Each row is the sentence that proved it.
+  ['customer asking who handles sales', 'Who is your sales contact? I need about two acres cleared.', '32720'],
+  ['customer asking if a price still stands', 'Is your offer of $450 an acre still good for the back lot?', '32720'],
+  ['customer asking who handles marketing', 'Who is your marketing contact? I want to advertise on your trucks.', '32720'],
+  ['customer giving a drive time in minutes', 'The 15 minute drive from DeLand is fine, can you come Tuesday?', '32720'],
+  ['customer stating a budget range', 'Our budget is $5k-$8k for clearing the back five acres.', '32720'],
+  ['customer whose own equipment tracks things', 'Our system tracks every load that leaves the property, so I need a ticket.', '32720'],
+  ['customer whose own software makes paperwork', 'Our software generates the permit packet, so send the acreage.', '32720'],
+  ['customer vetting our setup for a bid list', 'Can you send over a rundown of your setup - trucks, crew, insurance - before we add you?', '32720'],
+  ['customer asking for a part by name', 'Can you send over the print for the wire loom bracket?', '32720'],
+  ['customer who rebuilt their own site', 'We just built a new website and want the cleared lot to look right in the photos.', '32720'],
+  ['customer coming off the newsletter', 'Please unsubscribe from future emails, I get three a week. Also your homepage takes 11 seconds to load.', '32720', 1],
+  ['customer saying it is not a quote request', 'This is not a quote request, I just need to know if you clear palmetto. Can we hop on a call if you do?', '32720', 1],
+  ['customer who could not check out', 'Your site scores 12 out of 100 on my phone and I could not finish the form. Open to a quick call so I can read you the details?', '32720', 1],
+  ['customer who booked other contractors', 'I booked appointments with two other companies already, can you quote ours too?', '32720', 1],
+  ['customer whose own firm is an agency and a store', 'I own a digital marketing agency that does SEO, but I also own two strip malls. Can we hop on a call about clearing behind them?', '32720', 1],
+
+  // Two signals must never come out of one clause. Each of these pairs was a
+  // single phrase scoring twice before this round.
+  ['one clause: help + your business', 'We help your business grow.', '32720', 1],
+  ['one clause: agency + lead response', 'Our digital agency does lead response.', '32720', 1],
+  ['two innocent fields must not combine', 'our tool\ntracks every part', '32720'],
+
   // --- Third fresh-eyes round, same day, on the AXE copy of these rules. The
   // first one is the serious one: two signals that are meant to be
   // independent shared the words "business" and "marketing", so one phrase
@@ -676,6 +702,9 @@ for (const [who, message] of [
   ['short agency pitch that lists no services and quotes no figure', "We are a growth agency and we get contractors seen. Happy to put together a complimentary rundown of the gaps - want me to drop it over?"],
   ['site-speed pitch that writes the figure as a word', 'Your home page takes over nine seconds to paint on mobile. I can record a short walkthrough of what I found.'],
   ['agency that sells leads and nothing else, in one clause', 'We are a lead generation agency doing SEO.'],
+  ['speed pitch reworded to say "the front page" instead of "your homepage"', 'Had a look through the site. The front page sat there for nearly nine seconds before anything appeared. Want a short clip of what I found?'],
+  ['SaaS pitch reworded with no product noun and no figure', 'We watch the boards and groups you pick and surface the people who need what you sell. From twenty dollars a month, first week on us.'],
+  ['asks to schedule rather than grab a short call', 'Can we schedule a quick 15 min call? I put nine contractors on page one of Google.'],
   ['event sponsorship request (Clayton Richey, 27 Dec)', 'We have a veteran event coming up here in Orlando and wanted to invite you out and see if you would be interested in sponsoring it potentially. You can find more info on our website. Bryan wanted me to reach out to you. Do you have time to chat this week?'],
 ]) {
   const r = spamReason({ name: 'S', email: 's@gmail.com', message })
