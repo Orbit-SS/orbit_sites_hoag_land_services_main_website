@@ -108,7 +108,7 @@ const PITCH_SIGNALS: [string, RegExp][] = [
   // keep a customer out: "we are a property management company" and "our
   // company does SEO for local shops" both still score zero.
   ['offers_service_to_businesses',
-   /\b(i|we|my team|our team|our company)\b[^.!?]{0,40}\b(help|helps|helped|work with|partner with|specialis[ez]e in|specialit?z?e in)\b[^.!?]{0,70}\b(business(es)?|compan(y|ies)|contractors?|owners?|clients?|services|pros)\b|\b(digital|marketing|seo|advertising|media|growth|web|creative|branding|lead[- ]gen(eration)?|full[- ]service)[^.!?]{0,25}\b(agency|agencies)\b[^.!?]{0,130}\b(seo|web ?site design|web design|google (reviews|ads|business)|lead response|ppc|social media|paid (ads|search)|content marketing|email marketing)\b/i],
+   /\b(i|we|my team|our team|our company)\b[^.!?]{0,40}\b(help|helps|helped|work with|partner with|speciali[sz]e[sd]? in)\b[^.!?]{0,70}\b(business(es)?|compan(y|ies)|contractors?|owners?|clients?|services|pros)\b|\b(digital|marketing|seo|advertising|media|growth|web|creative|branding|lead[- ]gen(eration)?|full[- ]service)[^.!?]{0,25}\b(agency|agencies)\b[^.!?]{0,130}\b(seo|web ?site design|web design|google (reviews|ads|business)|lead response|ppc|social media|paid (ads|search)|content marketing|email marketing)\b/i],
 
   // Talks about the RECIPIENT's business as something to be improved.
   //
@@ -153,12 +153,12 @@ const PITCH_SIGNALS: [string, RegExp][] = [
   // everything above. Its own second line was "quick note, this isn't a
   // service request". Nobody asking about their land says that.
   ['denies_being_an_enquiry',
-   /\b((this|it)\s+(is\s*n[o']?t|isn'?t|ain'?t)[^.!?]{0,24}\b(service|estimate|quote|sales)?\s*(request|inquiry|enquiry|pitch)|not a (service|sales) (request|pitch)|i'?m not (a|looking for a) customer)\b/i],
+   /\b((this|it)\s+(is\s*n[o']?t|isn'?t|ain'?t)[^.!?]{0,24}\b(service|estimate|quote|sales)\s*(request|inquiry|enquiry|pitch)|not a (service|sales) (request|pitch)|i'?m not (a|looking for a) customer)\b/i],
 
   // The opt-out footer that bulk senders are obliged to carry. A customer
   // asking for a quote has nothing to unsubscribe from.
   ['bulk_mail_footer',
-   /\b(reply\s+stop|text\s+stop|never contact again|unsubscribe|opt[- ]?out of (future )?(emails?|messages?)|to stop (receiving|these))\b/i],
+   /\b(reply\s+stop|text\s+stop|never contact again|unsubscribe\b(?!\s+(me|us|my|our))|opt[- ]?out of (future )?(emails?|messages?)|to stop (receiving|these))\b/i],
 
   // Offers to send the recipient a piece of analysis. Added 29 Dec 2026:
   // three of the four December escapes did this and nothing else matched it.
@@ -166,7 +166,7 @@ const PITCH_SIGNALS: [string, RegExp][] = [
   // website is the standard opener and the standard close. Somebody who wants
   // an acre cleared does not offer to send the contractor a report.
   ['offers_to_send_an_audit',
-   /\b(send(ing)?|shoot(ing)?|share|sharing|put together|record(ing)?|drop)\b[^.!?]{0,50}\b(seo (report|audit)|(web ?site|marketing|google|page[- ]speed) audit|web ?site (analysis|teardown|tear[- ]down)|loom)\b|\b(send(ing)?|shoot(ing)?|share|sharing|put together|record(ing)?|drop)\b[^.!?]{0,50}\b(video|breakdown|walkthrough|analysis|report|rundown|audit)\b[^.!?]{0,25}\b((of|on|for) your (web ?site|home ?page|business|marketing|listing|google|rankings?|presence|setup|competitors)|of what (i|we) (spotted|found|noticed|saw)|showing (you )?(exactly )?how (i|we|it|this|that)\b[^.!?]{0,20}\b(would|will|could|can|d be|do|does)\b)/i],
+   /\b(send(ing)?|shoot(ing)?|share|sharing|put together|record(ing)?|drop)\b[^.!?]{0,50}\b(seo (report|audit)|(web ?site|marketing|google|page[- ]speed) audit|web ?site (analysis|teardown|tear[- ]down)|loom)\b|\b(send(ing)?|shoot(ing)?|share|sharing|put together|record(ing)?|drop)\b[^.!?]{0,50}\b(video|breakdown|walkthrough|analysis|report|rundown|audit)\b[^.!?]{0,25}\b((of|on|for) your (web ?site|home ?page|landing page|listing|google|rankings?|setup)|of what (i|we) (spotted|found|noticed|saw)|showing (you )?(exactly )?how (i|we|it|this|that)\b[^.!?]{0,20}\b(would|will|could|can|d be|do|does)\b)/i],
 
   // Finds fault with the recipient's own website. Added 29 Dec 2026 after
   // Cameron Grant of DRVN Media reached Tyler with "your website ... the
@@ -186,20 +186,20 @@ const PITCH_SIGNALS: [string, RegExp][] = [
   // "our system floods every winter and does not drain" is a real drainage
   // customer and is in the regression set for exactly this reason.
   ['sells_software_or_a_subscription',
-   /\bour (system|platform|software|tool|app|dashboard|ai)\b[^.!?]{0,40}\b(monitors?|tracks?|scans?|detects?|generates?|integrates?|alerts?)\b/i],
+   /\bour (system|platform|software|tool|app|dashboard|ai)\b[^.!?]{0,40}\b(monitors?|tracks?|scans?|generates?|integrates?)\b/i],
 
   // Offering to build or show the recipient a website. This is the shape of
   // the agency pitch that worries us most, because it is a direct competitor
   // reaching our client through the site we built.
   ['offers_a_website',
-   /\b(built?|build|put together|made|created|designed|mocked up|whipped up)\b[^.!?]{0,40}\b(new |phone[- ]first |mobile[- ]first |mock[- ]?up|demo|preview|redesign)[^.!?]{0,20}\b(site|website|landing page|home ?page)\b|\b(site|website) (preview|mock ?up|redesign|refresh) for\b/i],
+   /\b(built?|build|put together|made|created|designed|mocked up|whipped up)\b[^.!?]{0,40}\b(new |phone[- ]first |mobile[- ]first |mock[- ]?up|demo|preview|redesign)[^.!?]{0,20}\b(site|website|landing page|home ?page)\b(?![^.!?]{0,20}\bfor (our|my|us|me|the)\b)|\b(site|website) (preview|mock ?up|redesign|refresh) for\b/i],
 ]
 
 /** Orbit's own offer and visibility rules, copied verbatim so a pitch is judged
  *  the same way here as when Orbit files the held copy. A submission is a pitch
  *  only when BOTH match: an offer of marketing services AND talk of the
  *  recipient's search visibility. Either alone is a normal customer. */
-export const PITCH_OFFER = /\b(seo|search engine optimi[sz]ation|local (seo|search)|digital marketing|marketing agency|web(site)? (design|development) (agency|services)|free,? (no[- ]obligation )?(seo |website |site )?(audit|analysis|report)|(i|we) specialize in|(my|our) (team|agency|company|firm) (does|do|offers?|specializes? in|helps?))\b/i
+export const PITCH_OFFER = /\b(seo|search engine optimi[sz]ation|local (seo|search)|digital marketing|marketing agency|web(site)? (design|development) (agency|services)|free,? (no[- ]obligation )?(seo |website |site )?(audit|analysis|report)|(i|we) speciali[sz]e[sd]? in|(my|our) (team|agency|company|firm) (does|do|offers?|speciali[sz]es? in|helps?))\b/i
 export const PITCH_RANKING = /\b(rank(s|ed|ing|ings)?|top (3|three|5|five|10|ten)\b|map pack|google (maps|business profile|visibility|search|listing)|first page|page (one|1) of google|spot #?\d+|buried|search (terms|results|visibility|engines?)|organic (traffic|search|leads)|online visibility|your competitors|(more|reclaim\w*|lost|that) (website )?traffic)\b/i
 
 // ---------------------------------------------------------------------------

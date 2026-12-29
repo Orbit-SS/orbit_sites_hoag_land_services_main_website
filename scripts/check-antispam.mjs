@@ -479,6 +479,7 @@ You post the links. We watch them.`, ''],
   ['paraphrase: ranking pitch, no legacy phrase left in it', "Saw that you aren't in the map pack for Port Orange. We are a growth agency doing local SEO and Google Business for contractors. Happy to put together a complimentary rundown of what I found - want me to drop it over?", ''],
   ['paraphrase: site-speed pitch, reworded', "Hi there. Your home page takes 9.4 seconds to paint on mobile, and your contact page has no instant reply. I can record a short walkthrough of what I found - no obligation, just say the word.", ''],
   ['paraphrase: SaaS pitch, reworded', "Our platform scans the forums and boards in your area and alerts you the moment somebody asks for land clearing. Plans start from $29 a month and you can try it free for 14 days.", ''],
+  ['paraphrase: British spelling, which neither old pattern could match', "Hello - we specialise in helping contractors win more work, and right now you are nowhere in the map pack for Port Orange. Happy to put together a complimentary rundown of what I found.", ''],
   ['paraphrase: receptionist pitch, reworded', "We are a lead-generation agency in Tampa. Our AI front desk texts back every missed call in under a minute and books jobs straight onto the calendar. Grab a 15 min intro and I'll send a free custom audit.", ''],
 ]
 console.log('\nDECEMBER 2026 ESCAPES  (neutral sender domain; want: held as a pitch)')
@@ -567,6 +568,18 @@ const NEAR_MISSES = [
   ['customer asking how we would do the job', 'Send me a report showing how you would clear it and what it costs.', '32763'],
   ['customer asking for a site analysis', 'Can you send me a site analysis for the parcel before we close?', '32724'],
   ['customer asking for a site audit', 'We need a site audit and a drainage report sent over for the permit.', '32720'],
+
+  // --- Third fresh-eyes round, same day, on the AXE copy of these rules. The
+  // first one is the serious one: two signals that are meant to be
+  // independent shared the words "business" and "marketing", so one phrase
+  // reached the threshold on its own. No signal may overlap another's words.
+  ['customer vetting us for a bid list', 'Can you send a rundown on your business - insurance, licensing, typical turnaround - before we add you to the bid list?', '32720', 1],
+  ['customer asking for a report on our business', 'Can you send me a report on your business and what you charge', '32724', 1],
+  ['customer with a lift station alarm', 'Our system alerts us when the lift station backs up. Does your business handle stormwater retrofits?', '32763', 1],
+  ['customer with a high water detector', 'Our system detects high water in the vault. Your online presence says you do dam safety.', '32130', 1],
+  ['customer who is not asking for a bid', 'I booked appointments with two other engineers. This is not a request for a bid, just a budget number.', '32720', 1],
+  ['customer who built their own shop site', 'We built a new site for our shop. Does your business do grading permits?', '32724', 1],
+  ['customer asking to come off our newsletter', 'Please unsubscribe me from the newsletter. Your business was recommended to me.', '32763', 1],
 ]
 console.log('\nNEAR MISSES, 29 DEC RULES  (want: allowed, under the threshold)')
 for (const [who, message, propertyLocation, allow = 0] of NEAR_MISSES) {
