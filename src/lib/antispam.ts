@@ -166,7 +166,7 @@ const PITCH_SIGNALS: [string, RegExp][] = [
   // website is the standard opener and the standard close. Somebody who wants
   // an acre cleared does not offer to send the contractor a report.
   ['offers_to_send_an_audit',
-   /\b(send(ing)?|shoot(ing)?|share|sharing|put together|record(ing)?|drop)\b[^.!?]{0,50}\b(seo (report|audit)|(web ?site|site|marketing|google|page[- ]speed) audit|(web ?site|site) (analysis|teardown|tear[- ]down)|loom)\b|\b(send(ing)?|shoot(ing)?|share|sharing|put together|record(ing)?|drop)\b[^.!?]{0,50}\b(video|breakdown|walkthrough|analysis|report|rundown|audit)\b[^.!?]{0,25}\b((of|on|for) your (web ?site|home ?page|business|marketing|listing|google|rankings?|presence|setup|competitors)|of what (i|we) (spotted|found|noticed|saw)|showing (you )?(exactly )?how (i|we|it|this|that)\b[^.!?]{0,20}\b(would|will|could|can|d be|do|does)\b)/i],
+   /\b(send(ing)?|shoot(ing)?|share|sharing|put together|record(ing)?|drop)\b[^.!?]{0,50}\b(seo (report|audit)|(web ?site|marketing|google|page[- ]speed) audit|web ?site (analysis|teardown|tear[- ]down)|loom)\b|\b(send(ing)?|shoot(ing)?|share|sharing|put together|record(ing)?|drop)\b[^.!?]{0,50}\b(video|breakdown|walkthrough|analysis|report|rundown|audit)\b[^.!?]{0,25}\b((of|on|for) your (web ?site|home ?page|business|marketing|listing|google|rankings?|presence|setup|competitors)|of what (i|we) (spotted|found|noticed|saw)|showing (you )?(exactly )?how (i|we|it|this|that)\b[^.!?]{0,20}\b(would|will|could|can|d be|do|does)\b)/i],
 
   // Finds fault with the recipient's own website. Added 29 Dec 2026 after
   // Cameron Grant of DRVN Media reached Tyler with "your website ... the

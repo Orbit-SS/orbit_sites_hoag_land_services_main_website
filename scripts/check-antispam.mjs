@@ -565,6 +565,8 @@ const NEAR_MISSES = [
   ['customer asking for a report showing how the work goes', 'Can you send me a report showing how the drainage will work on the north side?', '32720'],
   ['customer reserving a consultation slot', 'Can I reserve a 30 min slot to go over the plans with you?', '32724'],
   ['customer asking how we would do the job', 'Send me a report showing how you would clear it and what it costs.', '32763'],
+  ['customer asking for a site analysis', 'Can you send me a site analysis for the parcel before we close?', '32724'],
+  ['customer asking for a site audit', 'We need a site audit and a drainage report sent over for the permit.', '32720'],
 ]
 console.log('\nNEAR MISSES, 29 DEC RULES  (want: allowed, under the threshold)')
 for (const [who, message, propertyLocation, allow = 0] of NEAR_MISSES) {
