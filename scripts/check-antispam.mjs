@@ -558,6 +558,13 @@ const NEAR_MISSES = [
   ['customer asking for an audit of their trees', 'Can you send me an audit of the trees that need to come down on the property?', '32724'],
   ['customer who already booked other companies', 'I booked appointments with two other companies already, can you come look at the five acres too? Your website was down when I tried Monday and the home page is slow', '32130', 1],
   ['media agency owner asking what pricing starts at', 'Our media agency bought the lot next door. What does pricing start at, $2,000?', '32763'],
+
+  // --- Found while porting these rules to axeengineering.com, which sells
+  // drainage and stormwater reports and whose clients book consultations.
+  // Both shapes are ordinary there and plausible here, so both are pinned.
+  ['customer asking for a report showing how the work goes', 'Can you send me a report showing how the drainage will work on the north side?', '32720'],
+  ['customer reserving a consultation slot', 'Can I reserve a 30 min slot to go over the plans with you?', '32724'],
+  ['customer asking how we would do the job', 'Send me a report showing how you would clear it and what it costs.', '32763'],
 ]
 console.log('\nNEAR MISSES, 29 DEC RULES  (want: allowed, under the threshold)')
 for (const [who, message, propertyLocation, allow = 0] of NEAR_MISSES) {

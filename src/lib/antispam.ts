@@ -146,7 +146,7 @@ const PITCH_SIGNALS: [string, RegExp][] = [
   // demo sits beside it, so "it's a 30 min drive from DeLand" is not a
   // signal.
   ['asks_for_a_meeting',
-   /\b(open to (chat|chatting|a (quick )?call)|hop on a call|book a (quick )?call|15[- ]?minute|can i send (it|this|that) over|quick (intro )?video|calendly\.com|let me know if you'?re interested|if you'?re interested or not|would love to hear what your goals)\b|\b(grab|claim|reserve|snag)\b[^.!?]{0,30}\b\d{1,2}[- ]?min(ute)?s?\b|\b\d{1,2}[- ]?min(ute)?s?\b[^.!?]{0,25}\b(slot|intro call|intro|discovery call|demo)\b|\b(slot|intro call|discovery call|demo)\b[^.!?]{0,25}\b\d{1,2}[- ]?min(ute)?s?\b/i],
+   /\b(open to (chat|chatting|a (quick )?call)|hop on a call|book a (quick )?call|15[- ]?minute|can i send (it|this|that) over|quick (intro )?video|calendly\.com|let me know if you'?re interested|if you'?re interested or not|would love to hear what your goals)\b|\b(grab|claim|snag)\b[^.!?]{0,30}\b\d{1,2}[- ]?min(ute)?s?\b|\b\d{1,2}[- ]?min(ute)?s?\b[^.!?]{0,25}\b(intro call|discovery call|demo)\b|\b(intro call|discovery call|demo)\b[^.!?]{0,25}\b\d{1,2}[- ]?min(ute)?s?\b/i],
 
   // Says outright that it is not an enquiry. Added 24 Nov 2026 after
   // "Porchlight Sites" pitched Tyler a replacement website and scored zero on
@@ -166,7 +166,7 @@ const PITCH_SIGNALS: [string, RegExp][] = [
   // website is the standard opener and the standard close. Somebody who wants
   // an acre cleared does not offer to send the contractor a report.
   ['offers_to_send_an_audit',
-   /\b(send(ing)?|shoot(ing)?|share|sharing|put together|record(ing)?|drop)\b[^.!?]{0,50}\b(seo (report|audit)|(web ?site|site|marketing|google|page[- ]speed) audit|(web ?site|site) (analysis|teardown|tear[- ]down)|loom)\b|\b(send(ing)?|shoot(ing)?|share|sharing|put together|record(ing)?|drop)\b[^.!?]{0,50}\b(video|breakdown|walkthrough|analysis|report|rundown|audit)\b[^.!?]{0,25}\b((of|on|for) your (web ?site|home ?page|business|marketing|listing|google|rankings?|presence|setup|competitors)|of what (i|we) (spotted|found|noticed|saw)|showing (you )?(exactly )?how)\b/i],
+   /\b(send(ing)?|shoot(ing)?|share|sharing|put together|record(ing)?|drop)\b[^.!?]{0,50}\b(seo (report|audit)|(web ?site|site|marketing|google|page[- ]speed) audit|(web ?site|site) (analysis|teardown|tear[- ]down)|loom)\b|\b(send(ing)?|shoot(ing)?|share|sharing|put together|record(ing)?|drop)\b[^.!?]{0,50}\b(video|breakdown|walkthrough|analysis|report|rundown|audit)\b[^.!?]{0,25}\b((of|on|for) your (web ?site|home ?page|business|marketing|listing|google|rankings?|presence|setup|competitors)|of what (i|we) (spotted|found|noticed|saw)|showing (you )?(exactly )?how (i|we|it|this|that)\b[^.!?]{0,20}\b(would|will|could|can|d be|do|does)\b)/i],
 
   // Finds fault with the recipient's own website. Added 29 Dec 2026 after
   // Cameron Grant of DRVN Media reached Tyler with "your website ... the
