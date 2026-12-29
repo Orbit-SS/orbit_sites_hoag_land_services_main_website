@@ -68,6 +68,13 @@ export const SOLICITOR_DOMAINS = [
   // Adriana Cukaj, cold web-design pitch to wewashkc.com on 6 Dec 2026
   // (Orbit #102101). Austrian address, Swiss phone.
   'adrianastudio.eu',
+  // The four that reached Tyler in December 2026. Each is also caught on
+  // content by the rules below; the domain is the cheap half, because An
+  // Nguyen posted the same pitch twice and would have posted a third.
+  'anfluencemarketing.com',   // An Nguyen, SEO pitch, 19 + 22 Dec
+  'drvnweb.com',              // Cameron Grant / DRVN Media, site-speed pitch, 29 Dec
+  'midnightvelocityhq.com',   // Jason Parrish, AI-receptionist pitch, 17 Dec
+  'zenvobirdteam.com',        // Zenvobird, lead-monitoring SaaS, 8 Dec
 ]
 
 /** Hosts that only ever appear in a pitch: the "here is a draft of your new
@@ -93,8 +100,15 @@ export const SOLICITOR_LINK_DOMAINS = [
  *  asking about their trees does none of it. */
 const PITCH_SIGNALS: [string, RegExp][] = [
   // "My team and I help a handful of tree service companies..."
+  //
+  // The second half was added 29 Dec 2026: naming your own outfit as a
+  // marketing agency. Jason Parrish introduced himself as "here with Midnight
+  // Velocity, a full-service, AI-forward digital agency" and scored nothing,
+  // because he never used a help/work-with verb. The qualifier words are what
+  // keep a customer out: "we are a property management company" and "our
+  // company does SEO for local shops" both still score zero.
   ['offers_service_to_businesses',
-   /\b(i|we|my team|our team|our company)\b[^.!?]{0,40}\b(help|helps|helped|work with|partner with|specialis[ez]e in|specialit?z?e in)\b[^.!?]{0,70}\b(business(es)?|compan(y|ies)|contractors?|owners?|clients?|services|pros)\b/i],
+   /\b(i|we|my team|our team|our company)\b[^.!?]{0,40}\b(help|helps|helped|work with|partner with|specialis[ez]e in|specialit?z?e in)\b[^.!?]{0,70}\b(business(es)?|compan(y|ies)|contractors?|owners?|clients?|services|pros)\b|\b(digital|marketing|seo|advertising|media|growth|web|creative|branding|lead[- ]gen(eration)?|full[- ]service)[^.!?]{0,25}\b(agency|agencies)\b[^.!?]{0,130}\b(seo|web ?site design|web design|google (reviews|ads|business)|lead response|ppc|social media|paid (ads|search)|content marketing|email marketing)\b/i],
 
   // Talks about the RECIPIENT's business as something to be improved.
   //
@@ -112,15 +126,27 @@ const PITCH_SIGNALS: [string, RegExp][] = [
   // month to keep the back five acres bush hogged?" is a real recurring job,
   // and that is the kind of enquiry this site exists to collect.
   ['states_terms',
-   /\b(retainers?|no results,? no charge|you only pay|pay only when|commission[- ]based|free trial|no upfront|risk[- ]free)\b|\$\s?\d[\d,]*\s?k\s?[-\u2013]\s?\$?\d/i],
+   /\b(retainers?|no results,? no charge|you only pay|pay only when|commission[- ]based|free trial|no upfront|risk[- ]free|try it free|\d+[- ]day free trial|no credit card required|per (user|seat))\b|\$\s?\d[\d,]*\s?k\s?[-\u2013]\s?\$?\d/i],
 
   // Selling leads, bookings or answering services.
+  //
+  // 29 Dec 2026: `book(ed|ing)?` could not see "books jobs onto your
+  // calendar", which is the present tense every one of these writes. The
+  // missed-call and text-back wording, lead response, and "discover new
+  // customers" are added for the same reason: they are the product being
+  // sold. A customer asking about their land has no customers or leads to
+  // talk about, and never mentions a missed call.
   ['sells_leads_or_bookings',
-   /\b(qualified (leads?|homeowners?|customers?|prospects?)|book(ed|ing)?\s+(more\s+)?(jobs?|appointments?|calls?)|fill (your|their) (schedule|calendar)|appointment setting|24\/7 receptionist|virtual assistant|chasing leads|endless follow[- ]ups?|leads? slip)\b/i],
+   /\b(qualified (leads?|homeowners?|customers?|prospects?)|book(ed|ing)?\s+(more\s+)?(jobs?|appointments?|calls?)|books? (more )?(jobs?|appointments?|calls?) (onto|into|straight (onto|into)|on to)|fill (your|their) (schedule|calendar)|appointment setting|24\/7 receptionist|virtual assistant|chasing leads|endless follow[- ]ups?|leads? slip|every missed call|missed[- ]call (text|automation|recovery|rescue)|texts? back (every|each|all|missed)|text[- ]back (system|service|automation|feature)|lead (generation|gen|response|flow|capture)|follow(s|ing)? up with (old |past |cold )?leads?|discover (new |potential |more )?customers?|people requesting your services)\b/i],
 
   // Asks for the next step, which an estimate request never does.
+  //
+  // 29 Dec 2026: the fixed "15-minute" lost to "grab a quick 15-min slot".
+  // The length is now read as a number, but only when a call, chat, slot or
+  // demo sits beside it, so "it's a 30 min drive from DeLand" is not a
+  // signal.
   ['asks_for_a_meeting',
-   /\b(open to (chat|chatting|a (quick )?call)|hop on a call|book a (quick )?call|15[- ]?minute|can i send (it|this|that) over|quick (intro )?video|calendly\.com|let me know if you'?re interested|if you'?re interested or not|would love to hear what your goals)\b/i],
+   /\b(open to (chat|chatting|a (quick )?call)|hop on a call|book a (quick )?call|15[- ]?minute|can i send (it|this|that) over|quick (intro )?video|calendly\.com|let me know if you'?re interested|if you'?re interested or not|would love to hear what your goals)\b|\b(grab|claim|reserve|snag)\b[^.!?]{0,30}\b\d{1,2}[- ]?min(ute)?s?\b|\b\d{1,2}[- ]?min(ute)?s?\b[^.!?]{0,25}\b(slot|intro call|intro|discovery call|demo)\b|\b(slot|intro call|discovery call|demo)\b[^.!?]{0,25}\b\d{1,2}[- ]?min(ute)?s?\b/i],
 
   // Says outright that it is not an enquiry. Added 24 Nov 2026 after
   // "Porchlight Sites" pitched Tyler a replacement website and scored zero on
@@ -133,6 +159,34 @@ const PITCH_SIGNALS: [string, RegExp][] = [
   // asking for a quote has nothing to unsubscribe from.
   ['bulk_mail_footer',
    /\b(reply\s+stop|text\s+stop|never contact again|unsubscribe|opt[- ]?out of (future )?(emails?|messages?)|to stop (receiving|these))\b/i],
+
+  // Offers to send the recipient a piece of analysis. Added 29 Dec 2026:
+  // three of the four December escapes did this and nothing else matched it.
+  // An audit, a teardown, a breakdown or a two-minute video of your own
+  // website is the standard opener and the standard close. Somebody who wants
+  // an acre cleared does not offer to send the contractor a report.
+  ['offers_to_send_an_audit',
+   /\b(send(ing)?|shoot(ing)?|share|sharing|put together|record(ing)?|drop)\b[^.!?]{0,50}\b(seo (report|audit)|(web ?site|site|marketing|google|page[- ]speed) audit|(web ?site|site) (analysis|teardown|tear[- ]down)|loom)\b|\b(send(ing)?|shoot(ing)?|share|sharing|put together|record(ing)?|drop)\b[^.!?]{0,50}\b(video|breakdown|walkthrough|analysis|report|rundown|audit)\b[^.!?]{0,25}\b((of|on|for) your (web ?site|home ?page|business|marketing|listing|google|rankings?|presence|setup|competitors)|of what (i|we) (spotted|found|noticed|saw)|showing (you )?(exactly )?how)\b/i],
+
+  // Finds fault with the recipient's own website. Added 29 Dec 2026 after
+  // Cameron Grant of DRVN Media reached Tyler with "your website ... the
+  // homepage took about 8.7 seconds to start loading" and scored zero.
+  //
+  // "your website" on its own is NOT a signal and deliberately is not in
+  // `about_their_business`: a real customer writes "your website says you do
+  // stump grinding". It is the defect claim beside it that no customer makes.
+  ['faults_your_website',
+   /\byour (web ?site|home ?page|contact page|landing page|site)\b[^.!?]{0,60}\b(took|takes|load(s|ed|ing)?|scor(es|ed|ing)|rat(es|ed)|grade[sd]?|sits? at|comes? in at)\b[^.!?]{0,30}\b\d+(\.\d+)?\s*(seconds?|secs?\b|ms\b|\/\s?100|out of 100|%)/i],
+
+  // Sells a subscription or a piece of software. Added 29 Dec 2026 after
+  // Zenvobird pitched a lead-monitoring SaaS ("Plans start at just $20/month.
+  // Try it free for 7 days.") and scored zero on everything.
+  //
+  // The "our system/platform" half needs a software verb after it, because
+  // "our system floods every winter and does not drain" is a real drainage
+  // customer and is in the regression set for exactly this reason.
+  ['sells_software_or_a_subscription',
+   /\bour (system|platform|software|tool|app|dashboard|ai)\b[^.!?]{0,40}\b(monitors?|tracks?|scans?|detects?|generates?|integrates?|alerts?)\b/i],
 
   // Offering to build or show the recipient a website. This is the shape of
   // the agency pitch that worries us most, because it is a direct competitor
