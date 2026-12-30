@@ -421,5 +421,321 @@ for (const [r, want] of [
   console.log(`  ${ok ? 'ok  ' : '*** WRONG ***  '}${want}  <- ${r}`)
 }
 
+// ---------------------------------------------------------------------------
+// DECEMBER 2026 ESCAPES (Orbit #102445). Four marketing pitches reached Tyler
+// between 8 and 29 Dec. Every one scored 0 or 1 of the two signals needed.
+//
+// Each is replayed here on a NEUTRAL gmail address, because all four sender
+// domains are now on SOLICITOR_DOMAINS and that would answer first and hide
+// whether the content rules actually see them. The content is what has to
+// hold, because the next one arrives from a domain we have never seen.
+// ---------------------------------------------------------------------------
+const ESCAPES = [
+  ['An Nguyen, 19 + 22 Dec (SEO, top 3 guaranteed)', `Hi,
+
+I noticed you're currently not showing up in the top 3 in Daytona Beach for tree services.
+
+I help local businesses get into the top 3 Google results within 90 days - guaranteed.
+
+Based on your local competition, I'm confident I can do the same for you.
+
+Can I send a 2-minute video showing exactly how I'd do this for you?`, 'Daytona Beach'],
+
+  ['Cameron Grant / DRVN Media, 29 Dec (site speed)', `Hi Hoag Land Services,
+
+Noticed Hoag Land Services has 5.0 stars across 41 reviews in DeLand, which is a great sign. Looking through your website, I noticed the homepage took about 8.7 seconds to start loading. Happy to send over a quick 2-minute breakdown of what I spotted if you're open to it-just reply here.
+
+Cameron
+DRVN Media`, ''],
+
+  ['Jason Parrish / Midnight Velocity, 17 Dec (AI front desk)', `Subject: Quick idea for Hoag Land Services
+Hi - Jason Parrish here with Midnight Velocity, a full-service, AI-forward digital agency based in Richmond, VA (websites, local SEO, Google reviews, and 24/7 AI lead response). I noticed your contact page asks after-hours visitors to leave a message, with no instant reply or text-back. We install a 24/7 automated front desk that texts back every missed call and web inquiry in under 60 seconds, books jobs onto your calendar, and follows up with old leads. I'd be glad to send a free 2-minute custom audit - grab a quick 15-min slot at https://midnightvelocity.com/book/ or reach me at (804) 229-8931. If it's not a fit, just say so and I won't follow up. (Business inquiry, not a service request.)`, ''],
+
+  ['Zenvobird, 8 Dec (lead-monitoring SaaS)', `Hi,
+
+What if you could discover new customers, job openings and valuable opportunities without spending hours searching online?
+
+Meet Zenvobird. Our system monitors your chosen websites, forums, communities and accessible online pages to find opportunities that match exactly what you're looking for.
+
+Find people requesting your services, discover potential customers, track competitors or catch new job opportunities.
+
+Every lead comes with screenshot proof and a direct link so you can take action.
+
+* Monitor up to 100 links.
+* Discover relevant leads automatically.
+* Plans start at just $20/month.
+* Try it free for 7 days.
+
+Start here: https://start.zenvobird.com
+
+You post the links. We watch them.`, ''],
+
+  // Paraphrases. These senders reword and come back - that already happened
+  // twice in November - so each escape is also replayed with the matched
+  // phrases rewritten. A paraphrase that scores 1 is a rule that will lose
+  // again next month.
+  // Deliberately avoids every legacy phrase ("page one of google", "top 3",
+  // "free audit") so it can only be caught by the signals added on 29 Dec.
+  ['paraphrase: ranking pitch, no legacy phrase left in it', "Saw that you aren't in the map pack for Port Orange. We are a growth agency doing local SEO and Google Business for contractors. Happy to put together a complimentary rundown of what I found - want me to drop it over?", ''],
+  ['paraphrase: site-speed pitch, reworded', "Hi there. Your home page takes 9.4 seconds to paint on mobile, and your contact page has no instant reply. I can record a short walkthrough of what I found - no obligation, just say the word.", ''],
+  ['paraphrase: SaaS pitch, reworded', "Our platform scans the forums and boards in your area and alerts you the moment somebody asks for land clearing. Plans start from $29 a month and you can try it free for 14 days.", ''],
+  ['paraphrase: British spelling, which neither old pattern could match', "Hello - we specialise in helping contractors win more work, and right now you are nowhere in the map pack for Port Orange. Happy to put together a complimentary rundown of what I found.", ''],
+  ['paraphrase: receptionist pitch, reworded', "We are a lead-generation agency in Tampa. Our AI front desk texts back every missed call in under a minute and books jobs straight onto the calendar. Grab a 15 min intro and I'll send a free custom audit.", ''],
+]
+console.log('\nDECEMBER 2026 ESCAPES  (neutral sender domain; want: held as a pitch)')
+for (const [who, message, propertyLocation] of ESCAPES) {
+  const r = spamReason({ name: 'Sender', email: 'sender@gmail.com', phone: '(805) 754-0701', service: 'Site Services', message, propertyLocation })
+  const n = pitchSignals(message).length
+  const ok = Boolean(r) && isPitchReason(r)
+  if (!ok) bad++
+  console.log(`  ${ok ? 'ok  ' : '*** LET THROUGH ***  '}${String(r).padEnd(22)} ${String(n).padStart(2)} signals  ${who}`)
+  if (!ok) console.log(`          signals: ${pitchSignals(message).join(', ') || '(none)'}`)
+}
+
+// ---------------------------------------------------------------------------
+// The other side of every rule added or widened on 29 Dec 2026. One row per
+// branch, written as the thing a REAL customer says that comes closest to it.
+// Each must score zero signals and be allowed. This is the half that matters:
+// a missed pitch costs Tyler ten seconds, a blocked customer costs him a job.
+// ---------------------------------------------------------------------------
+const NEAR_MISSES = [
+  // offers_service_to_businesses, new "marketing agency" half
+  ['customer who works at an agency', 'I run a real estate agency and we have a 3 acre lot in Pierson that needs clearing before we list it.', '32180'],
+  ['customer whose own firm is a marketing company', 'Our marketing company just bought the building on Woodland and the back lot is overgrown.', '32720'],
+  // sells_leads_or_bookings, widened
+  ['customer asking to be texted back', 'Please text back when you can, I missed your call earlier today.', '32130'],
+  ['customer booking an appointment', 'I would like to book an appointment for an estimate on about two acres.', '32724'],
+  // asks_for_a_meeting, minute widening
+  ['customer giving a drive time', 'The property is about a 30 min drive from DeLand, is that too far for you?', '32190'],
+  ['customer asking to chat', 'Do you have time to chat this week about taking down two pines?', '32763'],
+  // offers_to_send_an_audit
+  ['customer asking for a cost breakdown', 'Can you send me a breakdown of the cost before you start any work?', '32720'],
+  ['customer offering photos', 'I can send over photos of the property if that helps you quote it.', '32130'],
+  ['customer offering a video of the lot', 'Happy to send a video of the lot so you can see the slope.', '32724'],
+  // faults_your_website
+  ['customer quoting the website', 'Your website says you do stump grinding, is that right? I have four stumps.', '32763'],
+  ['customer who already submitted once', 'I filled this out on your website earlier and nothing came through, so trying again.', '32130'],
+  ['customer praising the website', 'Your website is great, found the Ocoee page straight away. Need about an acre cleared.', '34761'],
+  // sells_software_or_a_subscription
+  ['customer with a septic system', 'Our septic system backs up and the drain field needs to be found and dug out.', '32720'],
+  ['customer asking about scheduling software', 'The app you use to schedule, does it send reminders? Last crew never turned up.', '32130'],
+  // offers_service_to_businesses, the help/work-with half. Not changed on
+  // 29 Dec - only the agency half above it was - but these rows pin it, since
+  // one standing signal plus any new rule would reach the threshold. They
+  // score 1, which is under the threshold by design; the tolerance is written
+  // on the row so it cannot creep to two.
+  ['subcontractor who helps local businesses', 'We help local businesses with their landscaping and need a sub for the clearing side.', '32763', 1],
+  ['customer who helps contractors', 'I help contractors with their insurance and one of mine needs five acres mulched.', '32724', 1],
+
+  // --- Found by the fresh-eyes review of the first draft, 29 Dec 2026. Every
+  // one of these was HELD from Tyler by that draft. They are the reason the
+  // middle group of each new rule is narrow, so they stay in the suite.
+  //
+  // Two signals is the threshold, so a row that trips one new rule can never
+  // fail this suite. These trip two, or trip a path that needs none.
+  ['customer whose own firm helps contractors, on a buried trail', 'We help local contractors with hauling. The old trail is buried and trucks cannot get in.', '32720', 1],
+  ['business owner who wants more traffic to their storefront', 'I help small business owners in Deltona. We want more traffic to our storefront and the lot out front needs clearing.', '32725', 1],
+  ['customer free for three days who wants a five minute call', "I'm free for 3 days next week, give me a call, 5 min is all I need.", '32720'],
+  ['customer talking about site plans', 'The plans start from the setback line, about 40 feet in.', '32763'],
+  ['customer asking to meet in thirty minutes', 'Can you meet me at the property in 30 min?', '32130'],
+  ['customer asking for a quick fifteen minute call', 'Could we do a quick 15 min call about the quote?', '32724'],
+  ['customer sending a short video of the lot', 'I can send a short video of the lot so you can see the slope.', '32720'],
+  ['customer recording a walkthrough of their property', 'Happy to record a short walkthrough of the property and send it over.', '32763'],
+  ['customer whose second try after our site failed', 'Your website would not load so I could not send the short video of my lot.', '32130'],
+  ['customer whose drainage system is clogged', 'The system automatically drains into the ditch out back and it is clogged.', '32720'],
+  ['customer using a measuring tool', 'The tool I use to find the boundary says 3.2 acres.', '32724'],
+  ['commercial landowner with customers on site', 'We get customers in and out all day and the entrance is overgrown.', '32763'],
+  ['customer asking to be texted their earliest time', 'Just text back your earliest time.', '32130'],
+
+  // --- Second fresh-eyes round, same day. Each of these was held by the
+  // draft before it, and each one is why a rule below reads as an ACT the
+  // sender performs rather than a STATE they happen to be in.
+  ['customer booking a thirty minute visit after our site was slow', 'Your website was really slow to load on my phone so I am trying again. Can you book me in for a 30 min visit to look at the back acre?', '32720'],
+  ['customer who runs a growth agency', 'I run a growth agency. Book a 30 min visit please', '32724'],
+  ['marketing agency that owns the overgrown lot', 'We are a marketing agency off International Speedway and the back lot is overgrown. Can you book a 30 min site visit?', '32114'],
+  ['customer whose form submission never came back', 'Your website form, which I filled out last Tuesday, never came back, and my internet is slow out here', '32130'],
+  ['customer who says the homepage is slow', 'Your homepage is slow on mobile. Anyway, I need about two acres cleared.', '32763'],
+  ['customer sending a video and a surveyor report', 'I can send a short video of the lot and a report from the surveyor', '32720'],
+  ['customer asking for an audit of their trees', 'Can you send me an audit of the trees that need to come down on the property?', '32724'],
+  ['customer who already booked other companies', 'I booked appointments with two other companies already, can you come look at the five acres too? Your website was down when I tried Monday and the home page is slow', '32130', 1],
+  ['media agency owner asking what pricing starts at', 'Our media agency bought the lot next door. What does pricing start at, $2,000?', '32763'],
+
+  // --- Found while porting these rules to axeengineering.com, which sells
+  // drainage and stormwater reports and whose clients book consultations.
+  // Both shapes are ordinary there and plausible here, so both are pinned.
+  ['customer asking for a report showing how the work goes', 'Can you send me a report showing how the drainage will work on the north side?', '32720'],
+  ['customer reserving a consultation slot', 'Can I reserve a 30 min slot to go over the plans with you?', '32724'],
+  ['customer asking how we would do the job', 'Send me a report showing how you would clear it and what it costs.', '32763'],
+  ['customer asking for a site analysis', 'Can you send me a site analysis for the parcel before we close?', '32724'],
+  ['customer asking for a site audit', 'We need a site audit and a drainage report sent over for the permit.', '32720'],
+
+  // --- Fourth fresh-eyes round, on the WeLightKC copy. The first finding was
+  // the worst one yet: `about_their_business` matched the bare two-word
+  // phrase "your business" / "your company", which is not an act a pitch
+  // performs. It handed every message half the threshold for free, and seven
+  // of seven plausible customer messages were held by it. These six rows are
+  // those counterexamples, pinned so the rule cannot drift back.
+  ['customer who cannot find the opening hours', 'Your business hours are not on the site. Are you open to a quick call tomorrow?', '32720', 1],
+  ['customer asking about a maintenance retainer', 'Do you do a retainer for maintenance? Your company was recommended by our landscaper.', '32720', 1],
+  ['HOA board asking for the insurance certificate', 'Our HOA board wants to book a call and see your company insurance certificate.', '32720', 1],
+  ['property manager asking for a commercial rate', 'I am the property manager for three strip malls and I would like to quote your company rate for clearing behind them.', '32720', 1],
+  ['homeowner who filmed the job for us', 'I took a quick video of the house. Your company was recommended to me.', '32720'],
+  ['homeowner offering to send the footage over', 'Can I send it over? Your company was recommended to me.', '32720'],
+
+  // --- Fifth round, run on the Cooler Door Parts and Precision CNC ports.
+  // Both reviewers held ordinary buyers through the real production function
+  // and between them found that EVERY rule below had a branch that was a
+  // phrase rather than an act. Each row is the sentence that proved it.
+  ['customer asking who handles sales', 'Who is your sales contact? I need about two acres cleared.', '32720'],
+  ['customer asking if a price still stands', 'Is your offer of $450 an acre still good for the back lot?', '32720'],
+  ['customer asking who handles marketing', 'Who is your marketing contact? I want to advertise on your trucks.', '32720'],
+  ['customer giving a drive time in minutes', 'The 15 minute drive from DeLand is fine, can you come Tuesday?', '32720'],
+  ['customer stating a budget range', 'Our budget is $5k-$8k for clearing the back five acres.', '32720'],
+  ['customer whose own equipment tracks things', 'Our system tracks every load that leaves the property, so I need a ticket.', '32720'],
+  ['customer whose own software makes paperwork', 'Our software generates the permit packet, so send the acreage.', '32720'],
+  ['customer vetting our setup for a bid list', 'Can you send over a rundown of your setup - trucks, crew, insurance - before we add you?', '32720'],
+  ['customer asking for a part by name', 'Can you send over the print for the wire loom bracket?', '32720'],
+  ['customer who rebuilt their own site', 'We just built a new website and want the cleared lot to look right in the photos.', '32720'],
+  ['customer coming off the newsletter', 'Please unsubscribe from future emails, I get three a week. Also your homepage takes 11 seconds to load.', '32720', 1],
+  ['customer saying it is not a quote request', 'This is not a quote request, I just need to know if you clear palmetto. Can we hop on a call if you do?', '32720', 1],
+  ['customer who could not check out', 'Your site scores 12 out of 100 on my phone and I could not finish the form. Open to a quick call so I can read you the details?', '32720', 1],
+  ['customer who booked other contractors', 'I booked appointments with two other companies already, can you quote ours too?', '32720', 1],
+  ['customer whose own firm is an agency and a store', 'I own a digital marketing agency that does SEO, but I also own two strip malls. Can we hop on a call about clearing behind them?', '32720', 1],
+
+  // Two signals must never come out of one clause. Each of these pairs was a
+  // single phrase scoring twice before this round.
+  ['one clause: help + your business', 'We help your business grow.', '32720', 1],
+  ['one clause: agency + lead response', 'Our digital agency does lead response.', '32720', 1],
+  ['two innocent fields must not combine', 'our tool\ntracks every part', '32720'],
+
+  // --- Third fresh-eyes round, same day, on the AXE copy of these rules. The
+  // first one is the serious one: two signals that are meant to be
+  // independent shared the words "business" and "marketing", so one phrase
+  // reached the threshold on its own. No signal may overlap another's words.
+  ['customer vetting us for a bid list', 'Can you send a rundown on your business - insurance, licensing, typical turnaround - before we add you to the bid list?', '32720', 1],
+  ['customer asking for a report on our business', 'Can you send me a report on your business and what you charge', '32724', 1],
+  ['customer with a lift station alarm', 'Our system alerts us when the lift station backs up. Does your business handle stormwater retrofits?', '32763', 1],
+  ['customer with a high water detector', 'Our system detects high water in the vault. Your online presence says you do dam safety.', '32130', 1],
+  ['customer who is not asking for a bid', 'I booked appointments with two other engineers. This is not a request for a bid, just a budget number.', '32720', 1],
+  ['customer who built their own shop site', 'We built a new site for our shop. Does your business do grading permits?', '32724', 1],
+  ['customer asking to come off our newsletter', 'Please unsubscribe me from the newsletter. Your business was recommended to me.', '32763', 1],
+]
+console.log('\nNEAR MISSES, 29 DEC RULES  (want: allowed, under the threshold)')
+for (const [who, message, propertyLocation, allow = 0] of NEAR_MISSES) {
+  const r = spamReason({ name: 'Real Customer', email: 'real@gmail.com', phone: '(386) 555-0100', service: 'Land Clearing', message, propertyLocation })
+  const hits = pitchSignals(message)
+  const ok = !r && hits.length <= allow
+  if (!ok) bad++
+  console.log(`  ${ok ? 'ok  ' : '*** FALSE POSITIVE ***  '}${String(r ?? 'allowed').padEnd(22)} ${hits.length} signals  ${who}`)
+  if (hits.length) console.log(`          signals: ${hits.join(', ')}`)
+}
+
+// The four domains added on 29 Dec, and the states around them: a subdomain
+// must match, a lookalike must not, and the domain must beat the content so
+// the held copy names the sender rather than a phrase.
+console.log('\nDECEMBER SENDER DOMAINS')
+for (const [who, email, want] of [
+  ['anfluencemarketing.com', 'thienan@anfluencemarketing.com', 'solicitor_domain'],
+  ['drvnweb.com', 'camerongrant@drvnweb.com', 'solicitor_domain'],
+  ['midnightvelocityhq.com', 'jason@midnightvelocityhq.com', 'solicitor_domain'],
+  ['zenvobirdteam.com', 'admin67012158@zenvobirdteam.com', 'solicitor_domain'],
+  ['subdomain of a listed domain', 'x@mail.drvnweb.com', 'solicitor_domain'],
+  ['lookalike that only ends in the words', 'x@notdrvnweb.com', null],
+  ['lookalike with the name inside it', 'x@drvnweb.com.example.org', null],
+]) {
+  const r = spamReason({ email, message: 'Hello there, a quick question about the back acre.' })
+  const ok = r === want
+  if (!ok) bad++
+  console.log(`  ${ok ? 'ok  ' : '*** WRONG ***  '}${String(r).padEnd(22)} ${who}`)
+}
+
+// Replay and ordering for the new rules: a trap still beats a pitch, the same
+// input answers the same way twice, and an empty or amended message is safe.
+console.log('\nNEW RULES: ORDER, REPLAY, EMPTY')
+{
+  const pitch = ESCAPES[2][1]
+  const rows = [
+    ['honeypot beats the new signals', { [HONEYPOT_NAME]: 'x', message: pitch }, 'honeypot'],
+    ['too fast beats the new signals', { _elapsedMs: 900, message: pitch }, 'too_fast'],
+    ['out-of-area zip beats the new signals', { propertyLocation: '91360', message: pitch }, 'out_of_area_zip'],
+    ['empty message with the new rules live', { message: '', propertyLocation: '32720' }, null],
+    ['message deleted down to one word', { message: 'audit', propertyLocation: '32720' }, null],
+  ]
+  for (const [who, payload, want] of rows) {
+    const r = spamReason(payload)
+    const ok = r === want
+    if (!ok) bad++
+    console.log(`  ${ok ? 'ok  ' : '*** WRONG ***  '}${String(r).padEnd(22)} ${who}`)
+  }
+  const a = pitchSignals(pitch).join(','), b = pitchSignals(pitch).join(',')
+  const ok = a === b && a.split(',').length >= PITCH_THRESHOLD
+  if (!ok) bad++
+  console.log(`  ${ok ? 'ok  ' : '*** WRONG ***  '}${a.split(',').length} signals, twice  no regex state carries between calls`)
+}
+
+// The new regexes are nested and run on a free-text box, so they get the same
+// padding treatment as the link scan.
+console.log('\nNEW RULES: TIMING  (150 KB crafted inputs, want < 200 ms)')
+for (const [who, pad] of [
+  ['your your your ...', 'your website '.repeat(11538)],
+  ['send send send ...', 'send a free '.repeat(12500)],
+  ['our system our system ...', 'our system '.repeat(13636)],
+  ['digits and dashes', '15-min '.repeat(21428)],
+]) {
+  const t0 = performance.now()
+  pitchSignals(pad)
+  const ms = performance.now() - t0
+  const ok = ms < 200
+  if (!ok) bad++
+  console.log(`  ${ok ? 'ok  ' : '*** TOO SLOW ***  '}${ms.toFixed(1)} ms  ${who}`)
+}
+
+// ---------------------------------------------------------------------------
+// KNOWN GAPS. Pitches that still get through, written down rather than fixed,
+// because every way of catching them that was tried held a real customer. A
+// hold is mailed to Service Storm only, so a false positive here is a lead
+// Tyler never sees; that is the more expensive mistake. Reported, never
+// asserted - this block cannot fail the suite.
+// A signals hold is the one most likely to be wrong, so it must NOT carry the
+// "[Blocked" prefix Orbit files as spam, and the note must name which signals
+// fired. Both reviewers on 29 Dec 2026 raised this: the rule that held
+// twenty-nine real buyers was getting the label least likely to be read.
+console.log('\nHELD LABEL: a signals hold has to be readable')
+{
+  const sig = 'solicitation_pitch'
+  const names = ['faults_your_website', 'sells_software_or_a_subscription']
+  const note = heldNote(sig, names)
+  const rows = [
+    ['label is not the spam-filed one', heldLabel(sig) === '[Held: possible pitch]'],
+    ['label does not start with [Blocked', !heldLabel(sig).startsWith('[Blocked')],
+    ['note names the first signal', note.includes('faults_your_website')],
+    ['note names the second signal', note.includes('sells_software_or_a_subscription')],
+    ['note tells the reader to forward it', /forward it to the client/i.test(note)],
+    ['a domain hold is still [Blocked', heldLabel('solicitor_domain') === '[Blocked: solicitation]'],
+    ['an outside-US hold is unchanged', heldLabel('non-US phone') === '[Held: outside US]'],
+    ['no signal names still reads sensibly', /signals/.test(heldNote(sig))],
+  ]
+  for (const [who, ok] of rows) {
+    if (!ok) bad += 1
+    console.log(`  ${ok ? 'ok  ' : '*** WRONG ***  '}${String(ok).padEnd(22)} ${who}`)
+  }
+}
+
+// ---------------------------------------------------------------------------
+console.log('\nKNOWN GAPS  (still get through; reported, not asserted)')
+for (const [who, message] of [
+  ['short agency pitch that lists no services and quotes no figure', "We are a growth agency and we get contractors seen. Happy to put together a complimentary rundown of the gaps - want me to drop it over?"],
+  ['site-speed pitch that writes the figure as a word', 'Your home page takes over nine seconds to paint on mobile. I can record a short walkthrough of what I found.'],
+  ['agency that sells leads and nothing else, in one clause', 'We are a lead generation agency doing SEO.'],
+  ['speed pitch reworded to say "the front page" instead of "your homepage"', 'Had a look through the site. The front page sat there for nearly nine seconds before anything appeared. Want a short clip of what I found?'],
+  ['SaaS pitch reworded with no product noun and no figure', 'We watch the boards and groups you pick and surface the people who need what you sell. From twenty dollars a month, first week on us.'],
+  ['asks to schedule rather than grab a short call', 'Can we schedule a quick 15 min call? I put nine contractors on page one of Google.'],
+  ['event sponsorship request (Clayton Richey, 27 Dec)', 'We have a veteran event coming up here in Orlando and wanted to invite you out and see if you would be interested in sponsoring it potentially. You can find more info on our website. Bryan wanted me to reach out to you. Do you have time to chat this week?'],
+]) {
+  const r = spamReason({ name: 'S', email: 's@gmail.com', message })
+  const n = pitchSignals(message).length
+  console.log(`  gap ${String(r ?? 'allowed').padEnd(20)} ${n} signals  ${who}`)
+}
+
 console.log(bad === 0 ? '\nall correct' : `\n${bad} WRONG`)
 process.exit(bad === 0 ? 0 : 1)

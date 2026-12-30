@@ -68,6 +68,13 @@ export const SOLICITOR_DOMAINS = [
   // Adriana Cukaj, cold web-design pitch to wewashkc.com on 6 Dec 2026
   // (Orbit #102101). Austrian address, Swiss phone.
   'adrianastudio.eu',
+  // The four that reached Tyler in December 2026. Each is also caught on
+  // content by the rules below; the domain is the cheap half, because An
+  // Nguyen posted the same pitch twice and would have posted a third.
+  'anfluencemarketing.com',   // An Nguyen, SEO pitch, 19 + 22 Dec
+  'drvnweb.com',              // Cameron Grant / DRVN Media, site-speed pitch, 29 Dec
+  'midnightvelocityhq.com',   // Jason Parrish, AI-receptionist pitch, 17 Dec
+  'zenvobirdteam.com',        // Zenvobird, lead-monitoring SaaS, 8 Dec
 ]
 
 /** Hosts that only ever appear in a pitch: the "here is a draft of your new
@@ -93,8 +100,15 @@ export const SOLICITOR_LINK_DOMAINS = [
  *  asking about their trees does none of it. */
 const PITCH_SIGNALS: [string, RegExp][] = [
   // "My team and I help a handful of tree service companies..."
+  //
+  // The second half was added 29 Dec 2026: naming your own outfit as a
+  // marketing agency. Jason Parrish introduced himself as "here with Midnight
+  // Velocity, a full-service, AI-forward digital agency" and scored nothing,
+  // because he never used a help/work-with verb. The qualifier words are what
+  // keep a customer out: "we are a property management company" and "our
+  // company does SEO for local shops" both still score zero.
   ['offers_service_to_businesses',
-   /\b(i|we|my team|our team|our company)\b[^.!?]{0,40}\b(help|helps|helped|work with|partner with|specialis[ez]e in|specialit?z?e in)\b[^.!?]{0,70}\b(business(es)?|compan(y|ies)|contractors?|owners?|clients?|services|pros)\b/i],
+   /\b(i|we|my team|our team|our company)\b[^.!?\n]{0,40}\b(help|helps|helped|work with|partner with|speciali[sz](e[sd]?|ing) in)\b[^.!?\n]{0,70}\b(?<!your )(business(es)?|compan(y|ies)|contractors?|owners?|clients?|services|pros)\b[^.!?\n]{0,60}\b(rank(ing)?|seo|google|online|visib(le|ility)|found online|get found|more (customers?|leads?|calls?|jobs?|traffic)|marketing|web ?sites?|ads?|advertising)\b|\b(digital|marketing|seo|advertising|media|growth|web|creative|branding|full[- ]service)[^.!?\n]{0,25}\b(agency|agencies)\b[^.!?\n]{0,130}\b(seo|web ?site design|web design|google (reviews|ads|business)|ppc|social media|paid (ads|search)|content marketing|email marketing)\b/i],
 
   // Talks about the RECIPIENT's business as something to be improved.
   //
@@ -104,7 +118,7 @@ const PITCH_SIGNALS: [string, RegExp][] = [
   // "crew", which were never in it. The words left are ones a person hiring a
   // land clearing company has no reason to use.
   ['about_their_business',
-   /\byour (business|company|pipeline|revenue|sales|marketing|online presence|brand|goals|offer)\b/i],
+   /\byour (business|company|pipeline|revenue|sales|marketing|online presence|brand|goals|offer)\b[^.!?\n]{0,60}\b(grow(ing|th)?|scal(e|ing)|more (leads?|customers?|calls?|jobs?|revenue|traffic|bookings?)|losing|missing out|left on the table|untapped|potential|stand out|outrank|ahead of)\b|\b(grow|grows|growing|scale|scaling|double|triple) (your )?(revenue|sales|pipeline|bookings?)\b/i],
 
   // Commercial terms the sender is offering TO the recipient.
   //
@@ -112,40 +126,80 @@ const PITCH_SIGNALS: [string, RegExp][] = [
   // month to keep the back five acres bush hogged?" is a real recurring job,
   // and that is the kind of enquiry this site exists to collect.
   ['states_terms',
-   /\b(retainers?|no results,? no charge|you only pay|pay only when|commission[- ]based|free trial|no upfront|risk[- ]free)\b|\$\s?\d[\d,]*\s?k\s?[-\u2013]\s?\$?\d/i],
+   /\b(retainers?|no results,? no charge|you only pay|pay only when|commission[- ]based|free trial|no upfront|risk[- ]free|try it free|no credit card required|per (user|seat))\b/i],
 
   // Selling leads, bookings or answering services.
+  //
+  // 29 Dec 2026: `book(ed|ing)?` could not see "books jobs onto your
+  // calendar", which is the present tense every one of these writes. The
+  // missed-call and text-back wording, lead response, and "discover new
+  // customers" are added for the same reason: they are the product being
+  // sold. A customer asking about their land has no customers or leads to
+  // talk about, and never mentions a missed call.
   ['sells_leads_or_bookings',
-   /\b(qualified (leads?|homeowners?|customers?|prospects?)|book(ed|ing)?\s+(more\s+)?(jobs?|appointments?|calls?)|fill (your|their) (schedule|calendar)|appointment setting|24\/7 receptionist|virtual assistant|chasing leads|endless follow[- ]ups?|leads? slip)\b/i],
+   /\b(qualified (leads?|homeowners?|customers?|prospects?)|book(ing)?\s+(more\s+)?(jobs?|appointments?|calls?)|books? (more )?(jobs?|appointments?|calls?) (onto|into|straight (onto|into)|on to|on)|fill (your|their) (schedule|calendar)|appointment setting|24\/7 receptionist|virtual assistant|chasing leads|endless follow[- ]ups?|leads? slip|every missed call|missed[- ]call (text|automation|recovery|rescue)|texts? back (every|each|all|missed)|text[- ]back (system|service|automation|feature)|lead (generation|gen|response|flow|capture)|follow(s|ing)? up with (old |past |cold )?leads?|discover (new |potential |more )?customers?|people requesting your services)\b/i],
 
   // Asks for the next step, which an estimate request never does.
+  //
+  // 29 Dec 2026: the fixed "15-minute" lost to "grab a quick 15-min slot".
+  // The length is now read as a number, but only when a call, chat, slot or
+  // demo sits beside it, so "it's a 30 min drive from DeLand" is not a
+  // signal.
   ['asks_for_a_meeting',
-   /\b(open to (chat|chatting|a (quick )?call)|hop on a call|book a (quick )?call|15[- ]?minute|can i send (it|this|that) over|quick (intro )?video|calendly\.com|let me know if you'?re interested|if you'?re interested or not|would love to hear what your goals)\b/i],
+   /\b(calendly\.com|let me know if you'?re interested|if you'?re interested or not|would love to hear what your goals)\b|\b(grab|claim|snag)\b[^.!?\n]{0,30}\b\d{1,2}[- ]?min(ute)?s?\b|\b\d{1,2}[- ]?min(ute)?s?\b[^.!?\n]{0,25}\b(intro call|discovery call|demo)\b|\b(intro call|discovery call|demo)\b[^.!?\n]{0,25}\b\d{1,2}[- ]?min(ute)?s?\b/i],
 
   // Says outright that it is not an enquiry. Added 24 Nov 2026 after
   // "Porchlight Sites" pitched Tyler a replacement website and scored zero on
   // everything above. Its own second line was "quick note, this isn't a
   // service request". Nobody asking about their land says that.
   ['denies_being_an_enquiry',
-   /\b((this|it)\s+(is\s*n[o']?t|isn'?t|ain'?t)[^.!?]{0,24}\b(service|estimate|quote|sales)?\s*(request|inquiry|enquiry|pitch)|not a (service|sales) (request|pitch)|i'?m not (a|looking for a) customer)\b/i],
+   /\b((this|it)\s+(is\s*n[o']?t|isn'?t|ain'?t)[^.!?\n]{0,24}\bservice\s*(request|inquiry|enquiry|pitch)|not a service (request|pitch)|i'?m not (a|looking for a) customer)\b/i],
 
   // The opt-out footer that bulk senders are obliged to carry. A customer
   // asking for a quote has nothing to unsubscribe from.
   ['bulk_mail_footer',
-   /\b(reply\s+stop|text\s+stop|never contact again|unsubscribe|opt[- ]?out of (future )?(emails?|messages?)|to stop (receiving|these))\b/i],
+   /\b(reply\s+stop|text\s+stop|never contact again|(to|click here to|link to) unsubscribe|unsubscribe (at any time|below|here|link)|opt[- ]?out of (future )?(emails?|messages?)|to stop (receiving|these))\b/i],
+
+  // Offers to send the recipient a piece of analysis. Added 29 Dec 2026:
+  // three of the four December escapes did this and nothing else matched it.
+  // An audit, a teardown, a breakdown or a two-minute video of your own
+  // website is the standard opener and the standard close. Somebody who wants
+  // an acre cleared does not offer to send the contractor a report.
+  ['offers_to_send_an_audit',
+   /\b(send(ing)?|shoot(ing)?|share|sharing|put together|record(ing)?|drop)\b[^.!?\n]{0,50}\b(seo (report|audit)|(web ?site|marketing|google|page[- ]speed) audit|web ?site (analysis|teardown|tear[- ]down)|loom\.com|loom video)\b|\b(send(ing)?|shoot(ing)?|share|sharing|put together|record(ing)?|drop)\b[^.!?\n]{0,50}\b(video|breakdown|walkthrough|analysis|report|rundown|audit)\b[^.!?\n]{0,25}\b((of|on|for) your (web ?site|home ?page|landing page|listing|google|rankings?)|of what (i|we) (spotted|found|noticed|saw)|showing (you )?(exactly )?how (i|we|it|this|that)\b[^.!?\n]{0,20}\b(would|will|could|can|d be|do|does)\b)/i],
+
+  // Finds fault with the recipient's own website. Added 29 Dec 2026 after
+  // Cameron Grant of DRVN Media reached Tyler with "your website ... the
+  // homepage took about 8.7 seconds to start loading" and scored zero.
+  //
+  // "your website" on its own is NOT a signal and deliberately is not in
+  // `about_their_business`: a real customer writes "your website says you do
+  // stump grinding". It is the defect claim beside it that no customer makes.
+  ['faults_your_website',
+   /\byour (web ?site|home ?page|contact page|landing page|site)\b[^.!?\n]{0,60}\b(took|takes|load(s|ed|ing)?|scor(es|ed|ing)|rat(es|ed)|grade[sd]?|sits? at|comes? in at)\b[^.!?\n]{0,30}\b\d+(\.\d+)?\s*(seconds?|secs?\b|ms\b|\/\s?100|out of 100|%)/i],
+
+  // Sells a subscription or a piece of software. Added 29 Dec 2026 after
+  // Zenvobird pitched a lead-monitoring SaaS ("Plans start at just $20/month.
+  // Try it free for 7 days.") and scored zero on everything.
+  //
+  // The "our system/platform" half needs a software verb after it, because
+  // "our system floods every winter and does not drain" is a real drainage
+  // customer and is in the regression set for exactly this reason.
+  ['sells_software_or_a_subscription',
+   /\bour (system|platform|software|tool|app|dashboard|ai)\b[^.!?\n]{0,40}\b(monitors?|tracks?|scans?|generates?|integrates?)\b[^.!?\n]{0,45}\b(web ?sites?|forums?|communities|message boards?|listings?|reviews?|leads?|opportunit(y|ies)|competitors?|the web|online|social media|keywords?|rankings?|search)\b/i],
 
   // Offering to build or show the recipient a website. This is the shape of
   // the agency pitch that worries us most, because it is a direct competitor
   // reaching our client through the site we built.
   ['offers_a_website',
-   /\b(built?|build|put together|made|created|designed|mocked up|whipped up)\b[^.!?]{0,40}\b(new |phone[- ]first |mobile[- ]first |mock[- ]?up|demo|preview|redesign)[^.!?]{0,20}\b(site|website|landing page|home ?page)\b|\b(site|website) (preview|mock ?up|redesign|refresh) for\b/i],
+   /\b(built?|build|put together|made|created|designed|mocked up|whipped up)\b[^.!?\n]{0,40}\b(new |phone[- ]first |mobile[- ]first |mock[- ]?up|demo|preview|redesign)[^.!?\n]{0,20}\b(site|website|landing page|home ?page)\b[^.!?\n]{0,30}\bfor (you|your)\b|\b(site|website) (preview|mock ?up|redesign|refresh) for\b/i],
 ]
 
 /** Orbit's own offer and visibility rules, copied verbatim so a pitch is judged
  *  the same way here as when Orbit files the held copy. A submission is a pitch
  *  only when BOTH match: an offer of marketing services AND talk of the
  *  recipient's search visibility. Either alone is a normal customer. */
-export const PITCH_OFFER = /\b(seo|search engine optimi[sz]ation|local (seo|search)|digital marketing|marketing agency|web(site)? (design|development) (agency|services)|free,? (no[- ]obligation )?(seo |website |site )?(audit|analysis|report)|(i|we) specialize in|(my|our) (team|agency|company|firm) (does|do|offers?|specializes? in|helps?))\b/i
+export const PITCH_OFFER = /\b(seo|search engine optimi[sz]ation|local (seo|search)|digital marketing|marketing agency|web(site)? (design|development) (agency|services)|free,? (no[- ]obligation )?(seo |website |site )?(audit|analysis|report)|(i|we) speciali[sz]e[sd]? in|(my|our) (team|agency|company|firm) (does|do|offers?|speciali[sz]es? in|helps?))\b/i
 export const PITCH_RANKING = /\b(rank(s|ed|ing|ings)?|top (3|three|5|five|10|ten)\b|map pack|google (maps|business profile|visibility|search|listing)|first page|page (one|1) of google|spot #?\d+|buried|search (terms|results|visibility|engines?)|organic (traffic|search|leads)|online visibility|your competitors|(more|reclaim\w*|lost|that) (website )?traffic)\b/i
 
 // ---------------------------------------------------------------------------
@@ -379,9 +433,15 @@ export function isPitchReason(reason: string | null | undefined): boolean {
   return Boolean(reason && PITCH_REASONS.has(reason))
 }
 
+/** The most text any one signal is scored over. hasSolicitorLink caps at
+ *  20 000 and isNonUsPhone at 200; this had no cap at all, so the table ran
+ *  over a whole multi-megabyte body and pushed the shared timing budget over.
+ *  No pitch needs 20 000 characters to ask for a 15 minute call. */
+export const PITCH_SCAN_LIMIT = 20_000
+
 /** Returns the names of every pitch signal present in the message. */
 export function pitchSignals(message: string): string[] {
-  const text = String(message ?? '')
+  const text = String(message ?? '').slice(0, PITCH_SCAN_LIMIT)
   if (!text.trim()) return []
   return PITCH_SIGNALS.filter(([, re]) => re.test(text)).map(([name]) => name)
 }
@@ -502,7 +562,11 @@ export function spamReason(
     /your (business|site|website|company) (should|could|will|can) (show up|rank|appear)/i,
     /(first page|top of|page one|rank(ing)? higher) (of|on|in) google/i,
     /\b(we can make that happen|want to see how easy|boost your (traffic|ranking))\b/i,
-    /\b(digital marketing|web design) (services|agency|company)\b/i,
+    // 29 Dec 2026: the sender has to be claiming it of THEMSELVES. Bare "SEO"
+    // came out of this list on 4 Dec for the same reason, and the same case
+    // reached it again: "I own a digital marketing agency that does SEO, but I
+    // also own two strip malls" was held on the phrase alone.
+    /\b(we are|we'?re|this is|here with|i am with|i'?m with)\s+(a\s+)?(full[- ]service\s+)?(digital marketing|web design) (services|agency|company)\b/i,
     /(show(ing)? up first|rank(ing)? first) (when|whenever|if) (someone|people|customers)/i,
     /\b(launch|run) (your )?campaigns?\b/i,
     /\bthat('s| is) what we (make happen|do)\b/i,
@@ -528,16 +592,48 @@ export function isOutsideUsReason(reason: string): boolean {
   return reason === 'non-US phone' || reason === 'non-US address'
 }
 
-/** Subject prefix for a held lead. Orbit files "[Blocked" subjects as spam, so
- *  an outside-US hold deliberately starts differently and stays a visible lead. */
-export function heldLabel(reason: string): string {
-  return isOutsideUsReason(reason) ? '[Held: outside US]' : '[Blocked: solicitation]'
+/** True when the hold came from the scored signal table rather than a phrase
+ *  rule or the sender's own domain. */
+export function isSignalReason(reason: string): boolean {
+  return reason === 'solicitation_pitch'
 }
 
-/** First line of the held email, read by whoever decides whether to forward it. */
-export function heldNote(reason: string): string {
-  const why = isOutsideUsReason(reason)
-    ? `the phone or address looks to be outside the US (${reason})`
-    : `flagged as a sales pitch (${reason})`
-  return `Held from the client: ${why}. Forward it to the client if this is a real customer.`
+/** Subject prefix for a held lead. Orbit files "[Blocked" subjects as spam, so
+ *  an outside-US hold deliberately starts differently and stays a visible lead.
+ *
+ *  29 Dec 2026: the signal table gets the same treatment, for the same reason.
+ *  Two reviewers held twenty-nine ordinary buyers through it, so of every rule
+ *  here it is the one most likely to be wrong - and it was getting the label
+ *  least likely to be read. A domain on the solicitor list or a bulk-mail
+ *  footer is a near-certainty and stays "[Blocked". */
+export function heldLabel(reason: string): string {
+  if (isOutsideUsReason(reason)) return '[Held: outside US]'
+  if (isSignalReason(reason)) return '[Held: possible pitch]'
+  return '[Blocked: solicitation]'
+}
+
+/** First line of the held email, read by whoever decides whether to forward it.
+ *
+ *  `signals` names which of them fired. Every other reason here says what it
+ *  caught; this one used to say only "two or more signals", which told the
+ *  reader nothing about whether to forward it. */
+export function heldNote(reason: string, signals: string[] = []): string {
+  if (isOutsideUsReason(reason)) {
+    return `Held from the client: the phone or address looks to be outside the US (${reason}).`
+      + ' Forward it to the client if this is a real customer.'
+  }
+  if (isSignalReason(reason)) {
+    const which = signals.length ? signals.join(', ') : reason
+    return `Held from the client: READ THIS ONE. It matched ${signals.length || 2} sales-pitch`
+      + ` signals (${which}), which is a judgement call and gets it wrong on real customers.`
+      + ' Forward it to the client unless it is plainly a pitch.'
+  }
+  return `Held from the client: flagged as a sales pitch (${reason}).`
+    + ' Forward it to the client if this is a real customer.'
+}
+
+/** The signal names behind a signals hold, for the held email. Built here so
+ *  the route does not have to know which fields are scored. */
+export function pitchSignalsFor(data: Record<string, unknown>): string[] {
+  return pitchSignals(String(data.message ?? ''))
 }
