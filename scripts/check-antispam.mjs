@@ -422,7 +422,7 @@ for (const [r, want] of [
 }
 
 // ---------------------------------------------------------------------------
-// DECEMBER 2026 ESCAPES (Orbit #102445). Four marketing pitches reached Tyler
+// DECEMBER 2026 ESCAPES (Orbit #102517). Four marketing pitches reached Tyler
 // between 8 and 29 Dec. Every one scored 0 or 1 of the two signals needed.
 //
 // Each is replayed here on a NEUTRAL gmail address, because all four sender
