@@ -108,7 +108,7 @@ const PITCH_SIGNALS: [string, RegExp][] = [
   // keep a customer out: "we are a property management company" and "our
   // company does SEO for local shops" both still score zero.
   ['offers_service_to_businesses',
-   /\b(i|we|my team|our team|our company)\b[^.!?\n]{0,40}\b(help|helps|helped|work with|partner with|speciali[sz](e[sd]?|ing) in)\b[^.!?\n]{0,70}\b(?<!your )(business(es)?|compan(y|ies)|contractors?|owners?|clients?|services|pros)\b|\b(digital|marketing|seo|advertising|media|growth|web|creative|branding|full[- ]service)[^.!?\n]{0,25}\b(agency|agencies)\b[^.!?\n]{0,130}\b(seo|web ?site design|web design|google (reviews|ads|business)|ppc|social media|paid (ads|search)|content marketing|email marketing)\b/i],
+   /\b(i|we|my team|our team|our company)\b[^.!?\n]{0,40}\b(help|helps|helped|work with|partner with|speciali[sz](e[sd]?|ing) in)\b[^.!?\n]{0,70}\b(?<!your )(business(es)?|compan(y|ies)|contractors?|owners?|clients?|services|pros)\b[^.!?\n]{0,60}\b(rank(ing)?|seo|google|online|visib(le|ility)|found online|get found|more (customers?|leads?|calls?|jobs?|traffic)|marketing|web ?sites?|ads?|advertising)\b|\b(digital|marketing|seo|advertising|media|growth|web|creative|branding|full[- ]service)[^.!?\n]{0,25}\b(agency|agencies)\b[^.!?\n]{0,130}\b(seo|web ?site design|web design|google (reviews|ads|business)|ppc|social media|paid (ads|search)|content marketing|email marketing)\b/i],
 
   // Talks about the RECIPIENT's business as something to be improved.
   //
@@ -153,7 +153,7 @@ const PITCH_SIGNALS: [string, RegExp][] = [
   // everything above. Its own second line was "quick note, this isn't a
   // service request". Nobody asking about their land says that.
   ['denies_being_an_enquiry',
-   /\b((this|it)\s+(is\s*n[o']?t|isn'?t|ain'?t)[^.!?\n]{0,24}\b(service|sales)\s*(request|inquiry|enquiry|pitch)|not a (service|sales) (request|pitch)|i'?m not (a|looking for a) customer)\b/i],
+   /\b((this|it)\s+(is\s*n[o']?t|isn'?t|ain'?t)[^.!?\n]{0,24}\bservice\s*(request|inquiry|enquiry|pitch)|not a service (request|pitch)|i'?m not (a|looking for a) customer)\b/i],
 
   // The opt-out footer that bulk senders are obliged to carry. A customer
   // asking for a quote has nothing to unsubscribe from.
@@ -592,16 +592,48 @@ export function isOutsideUsReason(reason: string): boolean {
   return reason === 'non-US phone' || reason === 'non-US address'
 }
 
-/** Subject prefix for a held lead. Orbit files "[Blocked" subjects as spam, so
- *  an outside-US hold deliberately starts differently and stays a visible lead. */
-export function heldLabel(reason: string): string {
-  return isOutsideUsReason(reason) ? '[Held: outside US]' : '[Blocked: solicitation]'
+/** True when the hold came from the scored signal table rather than a phrase
+ *  rule or the sender's own domain. */
+export function isSignalReason(reason: string): boolean {
+  return reason === 'solicitation_pitch'
 }
 
-/** First line of the held email, read by whoever decides whether to forward it. */
-export function heldNote(reason: string): string {
-  const why = isOutsideUsReason(reason)
-    ? `the phone or address looks to be outside the US (${reason})`
-    : `flagged as a sales pitch (${reason})`
-  return `Held from the client: ${why}. Forward it to the client if this is a real customer.`
+/** Subject prefix for a held lead. Orbit files "[Blocked" subjects as spam, so
+ *  an outside-US hold deliberately starts differently and stays a visible lead.
+ *
+ *  29 Dec 2026: the signal table gets the same treatment, for the same reason.
+ *  Two reviewers held twenty-nine ordinary buyers through it, so of every rule
+ *  here it is the one most likely to be wrong - and it was getting the label
+ *  least likely to be read. A domain on the solicitor list or a bulk-mail
+ *  footer is a near-certainty and stays "[Blocked". */
+export function heldLabel(reason: string): string {
+  if (isOutsideUsReason(reason)) return '[Held: outside US]'
+  if (isSignalReason(reason)) return '[Held: possible pitch]'
+  return '[Blocked: solicitation]'
+}
+
+/** First line of the held email, read by whoever decides whether to forward it.
+ *
+ *  `signals` names which of them fired. Every other reason here says what it
+ *  caught; this one used to say only "two or more signals", which told the
+ *  reader nothing about whether to forward it. */
+export function heldNote(reason: string, signals: string[] = []): string {
+  if (isOutsideUsReason(reason)) {
+    return `Held from the client: the phone or address looks to be outside the US (${reason}).`
+      + ' Forward it to the client if this is a real customer.'
+  }
+  if (isSignalReason(reason)) {
+    const which = signals.length ? signals.join(', ') : reason
+    return `Held from the client: READ THIS ONE. It matched ${signals.length || 2} sales-pitch`
+      + ` signals (${which}), which is a judgement call and gets it wrong on real customers.`
+      + ' Forward it to the client unless it is plainly a pitch.'
+  }
+  return `Held from the client: flagged as a sales pitch (${reason}).`
+    + ' Forward it to the client if this is a real customer.'
+}
+
+/** The signal names behind a signals hold, for the held email. Built here so
+ *  the route does not have to know which fields are scored. */
+export function pitchSignalsFor(data: Record<string, unknown>): string[] {
+  return pitchSignals(String(data.message ?? ''))
 }

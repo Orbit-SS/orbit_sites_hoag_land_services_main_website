@@ -696,6 +696,31 @@ for (const [who, pad] of [
 // hold is mailed to Service Storm only, so a false positive here is a lead
 // Tyler never sees; that is the more expensive mistake. Reported, never
 // asserted - this block cannot fail the suite.
+// A signals hold is the one most likely to be wrong, so it must NOT carry the
+// "[Blocked" prefix Orbit files as spam, and the note must name which signals
+// fired. Both reviewers on 29 Dec 2026 raised this: the rule that held
+// twenty-nine real buyers was getting the label least likely to be read.
+console.log('\nHELD LABEL: a signals hold has to be readable')
+{
+  const sig = 'solicitation_pitch'
+  const names = ['faults_your_website', 'sells_software_or_a_subscription']
+  const note = heldNote(sig, names)
+  const rows = [
+    ['label is not the spam-filed one', heldLabel(sig) === '[Held: possible pitch]'],
+    ['label does not start with [Blocked', !heldLabel(sig).startsWith('[Blocked')],
+    ['note names the first signal', note.includes('faults_your_website')],
+    ['note names the second signal', note.includes('sells_software_or_a_subscription')],
+    ['note tells the reader to forward it', /forward it to the client/i.test(note)],
+    ['a domain hold is still [Blocked', heldLabel('solicitor_domain') === '[Blocked: solicitation]'],
+    ['an outside-US hold is unchanged', heldLabel('non-US phone') === '[Held: outside US]'],
+    ['no signal names still reads sensibly', /signals/.test(heldNote(sig))],
+  ]
+  for (const [who, ok] of rows) {
+    if (!ok) bad += 1
+    console.log(`  ${ok ? 'ok  ' : '*** WRONG ***  '}${String(ok).padEnd(22)} ${who}`)
+  }
+}
+
 // ---------------------------------------------------------------------------
 console.log('\nKNOWN GAPS  (still get through; reported, not asserted)')
 for (const [who, message] of [

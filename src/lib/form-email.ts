@@ -142,8 +142,8 @@ export function getHeldRecipients(): string[] {
   return unique.length ? unique : ['support@servicestorm.io']
 }
 
-export function heldNotice(reason: string): string {
-  return heldNote(reason)
+export function heldNotice(reason: string, signals: string[] = []): string {
+  return heldNote(reason, signals)
 }
 
 export function fromAddress(): string {

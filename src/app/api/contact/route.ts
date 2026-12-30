@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { sendFormEmail, isResendConfigured, heldNotice } from '@/lib/form-email'
 import { renderBrandedEmail, type Field } from '@/lib/email-template'
-import { spamReason, isPitchReason, MAX_BODY_CHARS } from '@/lib/antispam'
+import { spamReason, isPitchReason, pitchSignalsFor, MAX_BODY_CHARS } from '@/lib/antispam'
 import { notifyBlockedSubmission } from '@/lib/spam-notice'
 
 export async function POST(request: NextRequest) {
@@ -23,6 +23,9 @@ export async function POST(request: NextRequest) {
     // below but goes to Service Storm only (see sendFormEmail heldReason).
     // Bot traps and the other junk rules keep the blocked-notice behaviour.
     const held = isPitchReason(spam) ? spam : null
+    // Named in the held email so whoever reads it can see WHICH signals
+    // fired, not just that two did.
+    const heldSignals = held ? pitchSignalsFor(payload) : []
     if (spam && !held) {
       console.log('[CONTACT:spam-blocked]', spam)
       // Copy to the tracking alias so a false positive is visible. Awaited so
@@ -98,14 +101,14 @@ export async function POST(request: NextRequest) {
       fields,
       body: message ? { label: 'Message', text: message } : undefined,
       actions,
-      notice: held ? heldNotice(held) : undefined,
+      notice: held ? heldNotice(held, heldSignals) : undefined,
       footerNote: email
         ? 'Submitted through the estimate request form on hlsdeland.com. Replying to this email goes straight to the customer.'
         : 'Submitted through the estimate request form on hlsdeland.com. No email was given — call the number above.',
     })
 
     const textContent = [
-      ...(held ? [heldNotice(held), ''] : []),
+      ...(held ? [heldNotice(held, heldSignals), ''] : []),
       'NEW ESTIMATE REQUEST — hlsdeland.com',
       '',
       `Name: ${name}`,
